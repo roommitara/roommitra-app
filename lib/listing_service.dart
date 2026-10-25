@@ -128,6 +128,29 @@ class ListingService {
     }
   }
 
+  /// लिस्टिंग हटाओ और उसकी फोटो भी storage से हटाओ (फ्री जगह बची रहे)।
+  /// लिस्टिंग हटाने में गड़बड़ हो तो फोटो नहीं हटतीं और गड़बड़ आगे जाती है।
+  static Future<void> deleteListing(String listingId) async {
+    final client = Supabase.instance.client;
+    List<String> paths = const [];
+    try {
+      final row = await client
+          .from('room_listings')
+          .select('photo_urls')
+          .eq('id', listingId)
+          .maybeSingle();
+      final raw = row?['photo_urls'];
+      if (raw is List) {
+        paths = raw
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty && !e.startsWith('http'))
+            .toList();
+      }
+    } catch (_) {}
+    await client.from('room_listings').delete().eq('id', listingId);
+    await _cleanup(paths);
+  }
+
   static Future<void> _cleanup(List<String> paths) async {
     if (paths.isEmpty) return;
     try {

@@ -11,6 +11,7 @@ import 'login_screen.dart';
 import 'messages_screen.dart';
 import 'my_listings_screen.dart';
 import 'otp_service.dart';
+import 'push_service.dart';
 import 'strings.dart';
 import 'terms_screen.dart';
 import 'theme.dart';
@@ -641,6 +642,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (ok != true) return;
 
     try {
+      await PushService.instance.unregister(); // इस फोन पर इस अकाउंट के push बंद
       await OtpService.signOut();
     } catch (_) {
       // साइन-आउट में नेटवर्क की दिक्कत हो तो भी आगे बढ़ो

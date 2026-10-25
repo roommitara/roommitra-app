@@ -60,6 +60,19 @@ class PushService {
     }
   }
 
+  /// लॉग-आउट पर: इस फोन का टोकन सर्वर से हटाओ ताकि पुराने अकाउंट के push न आएँ
+  Future<void> unregister() async {
+    try {
+      final token = _token;
+      if (token == null) return;
+      await Supabase.instance.client
+          .rpc('unregister_device', params: {'p_token': token});
+      _lastSent = null;
+    } catch (e) {
+      debugPrint('Push unregister failed: $e');
+    }
+  }
+
   /// एडमिन के कमरा मंज़ूर करने पर: उस शहर के यूज़र्स को push भेजवाओ
   static Future<void> notifyNewRoom(String listingId) async {
     try {

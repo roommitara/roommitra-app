@@ -1,3 +1,4 @@
+import 'listing_service.dart';
 import 'push_service.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -124,7 +125,7 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
 
   Future<void> _deleteListing(String id) async {
     try {
-      await _db.from('room_listings').delete().eq('id', id);
+      await ListingService.deleteListing(id);
       if (!mounted) return;
       showMsg(context, t('कमरा हटा दिया', 'Room deleted'));
       listingsStore.load();

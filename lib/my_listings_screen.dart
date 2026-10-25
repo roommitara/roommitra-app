@@ -5,6 +5,7 @@ import 'data.dart';
 import 'detail_screen.dart' show DetailScreen;
 import 'edit_real_listing.dart';
 import 'home_screen.dart' show RoomMitraLogo;
+import 'listing_service.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -427,10 +428,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     setState(() => _busyId = l.id);
     String? err;
     try {
-      await Supabase.instance.client
-          .from('room_listings')
-          .delete()
-          .eq('id', l.id);
+      await ListingService.deleteListing(l.id);
     } on PostgrestException catch (e) {
       err = e.message;
     } catch (_) {
