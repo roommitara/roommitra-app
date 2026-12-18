@@ -5,7 +5,17 @@ import 'places_service.dart';
 import 'strings.dart';
 import 'theme.dart';
 
-/// शहर के इलाकों की लिस्ट (Google के नाम) खोलकर एक चुनवाता है।
+/// इलाके की category (Supabase में) -> लिस्ट में दिखने वाला नाम। समूह इसी क्रम में दिखते हैं।
+/// हर एंट्री: [category, हिंदी नाम, English नाम]
+const List<List<String>> _areaGroups = [
+  ['Main Bazaar', 'मुख्य बाज़ार', 'Main bazaar'],
+  ['Colony', 'कॉलोनी', 'Colonies'],
+  ['Mohalla', 'मोहल्ला', 'Mohallas'],
+  ['Suburb', 'आसपास के इलाके', 'Suburbs'],
+  ['Institutional/Road', 'सड़क व सार्वजनिक जगह', 'Roads & public places'],
+];
+
+/// शहर के इलाकों की लिस्ट खोलकर एक चुनवाता है (category हो तो समूहों में)।
 /// खोजने का डिब्बा भी है; लिस्ट में न मिले तो "अपना नाम लिखें" का रास्ता भी।
 Future<String?> showAreaPicker(BuildContext context, String city) {
   return showModalBottomSheet<String>(
@@ -36,6 +46,61 @@ class _AreaSheetState extends State<_AreaSheet> {
     PlacesService.areas(widget.city).then((l) {
       if (mounted) setState(() => _all = l);
     });
+  }
+
+  /// category का दिखने वाला नाम (हिंदी/English); category न हो या अनजानी हो तो खाली
+  String _catLabel(String? c) {
+    for (final g in _areaGroups) {
+      if (g[0] == c) return t(g[1], g[2]);
+    }
+    return '';
+  }
+
+  Widget _groupHeader(String title, int n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: Text('$title · $n',
+          style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primaryDark)),
+    );
+  }
+
+  Widget _areaTile(AreaItem a, {bool showCategory = false}) {
+    final cat = showCategory ? _catLabel(a.category) : '';
+    return ListTile(
+      dense: true,
+      leading: Icon(Icons.place_outlined, color: AppColors.primary),
+      title: Text(a.name, style: TextStyle(color: AppColors.text)),
+      subtitle: cat.isEmpty
+          ? null
+          : Text(cat, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+      onTap: () => Navigator.of(context).pop(a.name),
+    );
+  }
+
+  /// खोज खाली हो और इलाकों में category हो तो समूहों में (हेडर के साथ);
+  /// वरना सीधी लिस्ट (खोजने पर हर इलाके के नीचे उसकी category दिखती है)।
+  List<Widget> _areaTiles(List<AreaItem> all, List<AreaItem> list, bool searching) {
+    final hasCategories = all.any((a) => (a.category ?? '').isNotEmpty);
+    if (!hasCategories || searching) {
+      return [for (final a in list) _areaTile(a, showCategory: true)];
+    }
+    final out = <Widget>[];
+    final known = _areaGroups.map((g) => g[0]).toSet();
+    for (final g in _areaGroups) {
+      final items = list.where((a) => a.category == g[0]).toList();
+      if (items.isEmpty) continue;
+      out.add(_groupHeader(t(g[1], g[2]), items.length));
+      out.addAll(items.map((a) => _areaTile(a)));
+    }
+    final others = list.where((a) => !known.contains(a.category)).toList();
+    if (others.isNotEmpty) {
+      out.add(_groupHeader(t('अन्य', 'Other'), others.length));
+      out.addAll(others.map((a) => _areaTile(a)));
+    }
+    return out;
   }
 
   @override
@@ -98,15 +163,7 @@ class _AreaSheetState extends State<_AreaSheet> {
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
                       children: [
-                        for (final a in list)
-                          ListTile(
-                            dense: true,
-                            leading: Icon(Icons.place_outlined,
-                                color: AppColors.primary),
-                            title: Text(a.name,
-                                style: TextStyle(color: AppColors.text)),
-                            onTap: () => Navigator.of(context).pop(a.name),
-                          ),
+                        ..._areaTiles(all, list, q.isNotEmpty),
                         if (list.isEmpty)
                           Padding(
                             padding: const EdgeInsets.all(20),
