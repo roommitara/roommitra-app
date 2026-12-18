@@ -6,7 +6,6 @@ import 'location_service.dart';
 import 'nearby_rooms.dart';
 import 'notification_service.dart';
 import 'push_service.dart';
-import 'notifications_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -151,139 +150,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _City('Shimla', Icons.terrain, Color(0xFF8FB7D9), Color(0xFF5B8DB8),
         'assets/city_shimla.jpg'),
   ];
-
-  Widget _bell() {
-    return ListenableBuilder(
-      listenable: NotificationService.instance,
-      builder: (context, _) {
-        final n = NotificationService.instance.unread;
-        return GestureDetector(
-          onTap: () async {
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                  builder: (_) => const NotificationsScreen()),
-            );
-          },
-          child: SizedBox(
-            width: 46,
-            height: 46,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primaryDark, width: 2),
-                  ),
-                  child: Icon(Icons.notifications_none,
-                      color: AppColors.primaryDark, size: 25),
-                ),
-                if (n > 0)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE53935),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        n > 9 ? '9+' : '$n',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _header(double top) {
-    return Container(
-      width: double.infinity,
-      color: AppColors.surface,
-      padding: EdgeInsets.fromLTRB(16, top + 12, 16, 12),
-      child: Row(
-        children: [
-          const Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: RoomMitraLogo(dark: true),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: AppLang.toggle,
-            child: Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.tint,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                AppLang.isHindi ? 'EN' : 'हिं',
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primaryDark),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _bell(),
-          const SizedBox(width: 8),
-          PopupMenuButton<String>(
-            tooltip: t('शहर चुनें', 'Choose city'),
-            onSelected: appState.setCity,
-            itemBuilder: (_) => _cities
-                .map((c) => PopupMenuItem(
-                    value: c.name,
-                    child: Row(
-                      children: [
-                        Icon(
-                            c.name == appState.city
-                                ? Icons.check_circle
-                                : Icons.location_on_outlined,
-                            size: 20,
-                            color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(AppLang.isHindi
-                            ? (cityHindi[c.name] ?? c.name)
-                            : c.name),
-                      ],
-                    )))
-                .toList(),
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primaryDark, width: 2),
-              ),
-              child: Icon(Icons.location_on,
-                  color: AppColors.primaryDark, size: 26),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _searchBar() {
     return GestureDetector(
@@ -1115,10 +981,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: AppColors.surface,
                     child: Column(
                       children: [
-                        _header(top),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                          padding: EdgeInsets.fromLTRB(16, top + 12, 16, 28),
                           color: AppColors.surface,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
