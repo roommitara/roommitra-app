@@ -1,28 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-/// ऐप की थीम: काली (dark) या सफ़ेद (light)। चुनी हुई थीम फोन में याद रहती है।
+/// ऐप की थीम: सिर्फ़ सफ़ेद (light)। काली (dark) थीम हटा दी गई है।
+/// `isDark` इसलिए रखा है कि बाकी स्क्रीन में कुछ बदलना न पड़े; यह हमेशा false रहता है।
 class AppTheme {
-  /// true = काली थीम। पहली बार काली ही रहती है।
-  static final ValueNotifier<bool> dark = ValueNotifier<bool>(true);
-
-  static bool get isDark => dark.value;
-
-  static Future<void> load() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      final v = p.getBool('dark_mode');
-      if (v != null) dark.value = v;
-    } catch (_) {}
-  }
-
-  static Future<void> setDark(bool v) async {
-    dark.value = v;
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setBool('dark_mode', v);
-    } catch (_) {}
-  }
+  static bool get isDark => false;
 }
 
 /// रंग थीम के हिसाब से बदलते हैं, इसलिए ये const नहीं, getter हैं।

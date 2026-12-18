@@ -321,22 +321,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const RoomMitraLogo(),
           const Spacer(),
           _langToggle(),
-          const SizedBox(width: 10),
-          GestureDetector(
-            onTap: () => AppTheme.setDark(!AppTheme.isDark),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Colors.white24,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                AppTheme.isDark ? Icons.light_mode : Icons.dark_mode,
-                color: Colors.white,
-                size: 22,
-              ),
-            ),
-          ),
         ],
       ),
     );
