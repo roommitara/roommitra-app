@@ -25,12 +25,13 @@ class ReverseInfo {
   const ReverseInfo(this.address, this.city, this.locality);
 }
 
-/// शहर का एक इलाका (Google के नाम)
+/// शहर का एक इलाका। category हो तो लिस्ट में उसी के हिसाब से समूह बनते हैं (कॉलोनी, मोहल्ला...)।
 class AreaItem {
   final String name;
   final double lat;
   final double lng;
-  const AreaItem(this.name, this.lat, this.lng);
+  final String? category;
+  const AreaItem(this.name, this.lat, this.lng, {this.category});
 }
 
 /// Google Places/Geocoding सीधे ऐप से नहीं, हमारे सुरक्षित सर्वर फ़ंक्शन (places-proxy) से चलते हैं,
@@ -86,12 +87,13 @@ class PlacesService {
     Future<List<AreaItem>> read() async {
       final rows = await _db
           .from('city_areas')
-          .select('name, lat, lng')
+          .select('name, lat, lng, category')
           .eq('city', city)
           .order('name');
       return (rows as List)
           .map((r) => AreaItem(
-              '${r['name']}', (r['lat'] as num).toDouble(), (r['lng'] as num).toDouble()))
+              '${r['name']}', (r['lat'] as num).toDouble(), (r['lng'] as num).toDouble(),
+              category: r['category'] as String?))
           .toList();
     }
 
