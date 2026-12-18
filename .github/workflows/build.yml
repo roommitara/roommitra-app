@@ -15,6 +15,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Version pinned: the last green build (25 Oct) used 3.47.8. With unpinned "stable" the
+          # runner picked 3.50.3 and Android lint crashed (List.removeLast needs Java 21, we use 17).
+          flutter-version: '3.47.8'
       - name: Create Android project
         run: flutter create --platforms=android --project-name roommitra_app --org com.roommitra out
       - name: Add Android permissions
