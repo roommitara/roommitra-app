@@ -169,8 +169,8 @@ class _AreaSheetState extends State<_AreaSheet> {
                             padding: const EdgeInsets.all(20),
                             child: Text(
                                 all.isEmpty
-                                    ? t('अभी लिस्ट नहीं मिली। नीचे से अपना नाम लिखें।',
-                                        'List not available right now. Type your own name below.')
+                                    ? t('इस शहर के इलाकों की लिस्ट अभी नहीं है। ऊपर डिब्बे में इलाके का नाम लिखें और "खुद का नाम इस्तेमाल करें" दबाएँ।',
+                                        'No area list for this city yet. Type the area name in the box above and tap "Use as my own name".')
                                     : t('इस नाम का इलाका नहीं मिला।',
                                         'No area with this name.'),
                                 style: TextStyle(color: AppColors.muted)),

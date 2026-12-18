@@ -11,11 +11,56 @@ import 'strings.dart';
 /// खाली छोड़ने पर बटन सिर्फ एक संदेश दिखाएँगे।
 const String demoPhone = '';
 
-const List<String> allCities = ['Nahan', 'Paonta Sahib', 'Solan', 'Shimla'];
+/// सिरमौर ज़िले के सारे शहर/कस्बे (शहर पहले चुना जाता है, फिर उसका इलाका)
+const List<String> sirmaurCities = [
+  'Bagthan',
+  'Banethi',
+  'Dadahu',
+  'Dhaula Kuan',
+  'Haripurdhar',
+  'Kaffota',
+  'Kala Amb',
+  'Kamrau',
+  'Majra',
+  'Nahan',
+  'Naina Tikkar',
+  'Narag',
+  'Nohradhar',
+  'Paonta Sahib',
+  'Rajban',
+  'Rajgarh',
+  'Ronhat',
+  'Sangrah',
+  'Sarahan (Pachhad)',
+  'Sataun',
+  'Shillai',
+];
+
+/// ऐप में चुनने लायक सारे शहर: पहले सिरमौर के, फिर बाकी
+const List<String> allCities = [...sirmaurCities, 'Solan', 'Shimla'];
 
 const Map<String, String> cityHindi = {
+  'Bagthan': 'बागथन',
+  'Banethi': 'बनेठी',
+  'Dadahu': 'दादाहू',
+  'Dhaula Kuan': 'धौला कुआं',
+  'Haripurdhar': 'हरिपुरधार',
+  'Kaffota': 'काफोटा',
+  'Kala Amb': 'काला अंब',
+  'Kamrau': 'कमरऊ',
+  'Majra': 'माजरा',
   'Nahan': 'नाहन',
+  'Naina Tikkar': 'नैना टिक्कर',
+  'Narag': 'नारग',
+  'Nohradhar': 'नौहराधार',
   'Paonta Sahib': 'पांवटा साहिब',
+  'Rajban': 'राजबन',
+  'Rajgarh': 'राजगढ़',
+  'Ronhat': 'रोनहाट',
+  'Sangrah': 'संगड़ाह',
+  'Sarahan (Pachhad)': 'सराहन (पच्छाद)',
+  'Sataun': 'सतौन',
+  'Shillai': 'शिलाई',
   'Solan': 'सोलन',
   'Shimla': 'शिमला',
 };
