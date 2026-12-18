@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'data.dart';
+
 /// सर्च में दिखने वाली एक जगह
 class PlaceHit {
   final String id;
@@ -99,8 +101,9 @@ class PlacesService {
 
     try {
       var list = await read();
-      if (list.isEmpty) {
-        lastError = '';
+      lastError = '';
+      // places-proxy सिर्फ cityCenters वाले शहर जानता है; बाकी शहरों की लिस्ट Supabase में भरने पर ही दिखेगी
+      if (list.isEmpty && cityCenters.containsKey(city)) {
         final d = await _call({'action': 'areas', 'city': city});
         if (d == null) {
           lastError = 'places-proxy call failed';
