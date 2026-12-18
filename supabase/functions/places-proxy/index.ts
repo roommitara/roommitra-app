@@ -17,6 +17,14 @@ const CENTERS: Record<string, [number, number]> = {
   "Shimla": [31.1048, 77.1734],
 };
 
+// Shehar ke center se kitni door tak ke ilake rakhne hain (km). Zarurat ho to yahan badal sakte hain.
+const MAX_KM: Record<string, number> = {
+  "Nahan": 14,
+  "Paonta Sahib": 15,
+  "Solan": 16,
+  "Shimla": 20,
+};
+
 function km(a: [number, number], b: [number, number]) {
   const dLat = (a[0] - b[0]) * 111;
   const dLng = (a[1] - b[1]) * 111 * Math.cos(a[0] * Math.PI / 180);
@@ -101,9 +109,17 @@ Deno.serve(async (req) => {
       const { count } = await db.from("city_areas").select("name", { count: "exact", head: true }).eq("city", city);
       if ((count ?? 0) > 0) return json({ cached: true });
 
+      const maxKm = MAX_KM[city] ?? 14;
+      const biasM = Math.min(50000, Math.round(maxKm * 1000));
+      // strict = true: sirf asli ilake (sublocality / neighborhood / political) rakho, 3 page tak khojo.
+      // strict = false: chowk, market, bus stand jaisi jagah; sirf pehla page (jaisa pehle tha).
       const queries: [string, boolean][] = [
         [`neighbourhoods in ${city}`, true], [`colonies in ${city}`, true],
         [`localities areas in ${city}`, true], [`sectors in ${city}`, true],
+        [`nagar in ${city}`, true], [`mohalla in ${city}`, true],
+        [`villages near ${city}`, true], [`wards in ${city}`, true],
+        [`residential areas in ${city}`, true], [`enclave phase in ${city}`, true],
+        [`suburbs of ${city}`, true], [`${city} Himachal Pradesh colony nagar`, true],
         [`chowk in ${city}`, false], [`market in ${city}`, false],
         [`${city} bus stand railway station`, false], [`temple lake park in ${city}`, false],
       ];
@@ -111,24 +127,36 @@ Deno.serve(async (req) => {
       const seen = new Map<string, { city: string; name: string; lat: number; lng: number }>();
       const okTypes = ["sublocality", "sublocality_level_1", "sublocality_level_2", "neighborhood", "political"];
       await Promise.all(queries.map(async ([q, strict]) => {
-        const j = await places("places:searchText", {
-          textQuery: q, languageCode: "en", pageSize: 20,
-          locationBias: { circle: { center: { latitude: center[0], longitude: center[1] }, radius: 12000 } },
-        }, "places.displayName,places.location,places.types");
-        if (j.error) errs.push(String(j.error.message ?? j.error.status ?? "google error").slice(0, 200));
-        for (const p of j.places ?? []) {
-          const name = String(p.displayName?.text ?? "").trim();
-          if (!name || !p.location) continue;
-          if (name.toLowerCase() === city.toLowerCase()) continue;
-          if (km(center, [p.location.latitude, p.location.longitude]) > 14) continue;
-          const types: string[] = p.types ?? [];
-          if (strict && !types.some((t) => okTypes.includes(t))) continue;
-          const k = name.toLowerCase();
-          if (!seen.has(k)) seen.set(k, { city, name, lat: p.location.latitude, lng: p.location.longitude });
+        let pageToken: string | undefined = undefined;
+        for (let page = 0; page < (strict ? 3 : 1); page++) {
+          const j = await places("places:searchText", {
+            textQuery: q, languageCode: "en", pageSize: 20, pageToken,
+            locationBias: { circle: { center: { latitude: center[0], longitude: center[1] }, radius: biasM } },
+          }, "places.displayName,places.location,places.types,nextPageToken");
+          if (j.error) {
+            errs.push(String(j.error.message ?? j.error.status ?? "google error").slice(0, 200));
+            break;
+          }
+          for (const p of j.places ?? []) {
+            const name = String(p.displayName?.text ?? "").trim();
+            if (!name || !p.location) continue;
+            if (name.toLowerCase() === city.toLowerCase()) continue;
+            if (km(center, [p.location.latitude, p.location.longitude]) > maxKm) continue;
+            const types: string[] = p.types ?? [];
+            if (strict && !types.some((t) => okTypes.includes(t))) continue;
+            const k = name.toLowerCase();
+            if (!seen.has(k)) seen.set(k, { city, name, lat: p.location.latitude, lng: p.location.longitude });
+          }
+          pageToken = j.nextPageToken ? String(j.nextPageToken) : undefined;
+          if (!pageToken) break;
         }
       }));
       const rows = [...seen.values()];
-      if (rows.length) await db.from("city_areas").upsert(rows, { onConflict: "city,name" });
+      if (rows.length) {
+        const { error: upErr } = await db.from("city_areas").upsert(rows, { onConflict: "city,name" });
+        if (upErr) errs.push(`db: ${upErr.message}`.slice(0, 200));
+      }
+      console.log(JSON.stringify({ areas: city, found: rows.length, errors: errs.length }));
       return json({ cached: false, count: rows.length, errors: [...new Set(errs)] });
     }
 
