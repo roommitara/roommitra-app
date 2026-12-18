@@ -5,7 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'app_shell.dart';
 import 'theme.dart';
-import 'otp_service.dart';
 import 'strings.dart';
 import 'terms_screen.dart';
 
@@ -17,34 +16,16 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phone = TextEditingController();
-  final _phoneFocus = FocusNode();
-  final _otp = TextEditingController();
-  final _otpFocus = FocusNode();
   final _scroll = ScrollController();
 
-  Timer? _timer;
-  int _seconds = 0;
-
-  bool _otpSent = false;
-  bool _sendingOtp = false;
-  bool _verifyingOtp = false;
   bool _googleBusy = false;
   bool _navigated = false;
-
-  String _sentTo = '';
-  String? _phoneError;
-  String? _otpRequestId;
 
   StreamSubscription<AuthState>? _authSub;
 
   @override
   void initState() {
     super.initState();
-
-    _otpFocus.addListener(() {
-      if (mounted) setState(() {});
-    });
 
     // Google लॉगिन से लौटने पर (या किसी भी तरह साइन-इन होने पर) होम खोलना
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((data) {
@@ -57,11 +38,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _authSub?.cancel();
-    _timer?.cancel();
-    _phone.dispose();
-    _phoneFocus.dispose();
-    _otp.dispose();
-    _otpFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -84,7 +60,6 @@ class _LoginScreenState extends State<LoginScreen> {
   void _goHome() {
     if (!mounted || _navigated) return;
     _navigated = true;
-    _timer?.cancel();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => const AppShell(),
@@ -100,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _googleLogin() async {
-    if (_googleBusy || _sendingOtp || _verifyingOtp) return;
+    if (_googleBusy) return;
     setState(() => _googleBusy = true);
     try {
       await Supabase.instance.client.auth.signInWithOAuth(
@@ -121,189 +96,6 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _googleBusy = false);
     }
-  }
-
-  void _startTimer() {
-    _timer?.cancel();
-
-    setState(() => _seconds = 45);
-
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-
-      if (_seconds <= 1) {
-        timer.cancel();
-        setState(() => _seconds = 0);
-      } else {
-        setState(() => _seconds--);
-      }
-    });
-  }
-
-  Future<void> _sendOtp() async {
-    final phone = _phone.text.trim();
-
-    if (phone.length != 10 ||
-        !RegExp(r'^[6-9]').hasMatch(phone) ||
-        !RegExp(r'^\d{10}$').hasMatch(phone)) {
-      setState(() {
-        _phoneError = t(
-          'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें',
-          'Please enter a valid 10-digit mobile number',
-        );
-      });
-      return;
-    }
-
-    if (_sendingOtp || _verifyingOtp) return;
-
-    if (_otpSent && _seconds > 0 && phone == _sentTo) {
-      _msg(t('OTP पहले ही भेजा जा चुका है', 'OTP has already been sent'));
-      return;
-    }
-
-    FocusScope.of(context).unfocus();
-
-    setState(() {
-      _phoneError = null;
-      _sendingOtp = true;
-    });
-
-    try {
-      final result = await OtpService.sendOtp(phone);
-
-      final nested = result['data'];
-
-      final requestId = result['requestId'] ??
-          result['otpRequestId'] ??
-          (nested is Map
-              ? (nested['requestId'] ?? nested['otpRequestId'])
-              : null);
-
-      if (requestId == null || requestId.toString().isEmpty) {
-        throw Exception(
-          t(
-            'OTP request ID नहीं मिला। OTP API का response चेक करें।',
-            'OTP request ID not found. Check the OTP API response.',
-          ),
-        );
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        _otpSent = true;
-        _sentTo = phone;
-        _otpRequestId = requestId.toString();
-        _otp.clear();
-      });
-
-      _startTimer();
-      _msg(
-        t(
-          'OTP भेजने की रिक्वेस्ट सफल रही। अपना SMS चेक करें।',
-          'OTP request sent. Please check your SMS.',
-        ),
-      );
-
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) _otpFocus.requestFocus();
-      });
-    } catch (e) {
-      if (mounted) {
-        _msg(e.toString().replaceFirst('Exception: ', ''));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _sendingOtp = false);
-      }
-    }
-  }
-
-  Future<void> _resend() async {
-    if (_seconds > 0 || _sendingOtp || _verifyingOtp) return;
-
-    _otp.clear();
-    await _sendOtp();
-  }
-
-  void _onOtpChanged(String value) {
-    setState(() {});
-
-    if (value.length == 6 && !_verifyingOtp) {
-      _verify();
-    }
-  }
-
-  Future<void> _verify() async {
-    final requestId = _otpRequestId;
-    final code = _otp.text.trim();
-
-    if (requestId == null || requestId.isEmpty) {
-      _msg(t('पहले OTP भेजें।', 'Send the OTP first.'));
-      return;
-    }
-
-    if (code.length != 6 || _verifyingOtp) return;
-
-    FocusScope.of(context).unfocus();
-
-    setState(() => _verifyingOtp = true);
-
-    try {
-      final verified = await OtpService.verifyOtp(
-        requestId: requestId,
-        otpCode: code,
-      );
-
-      if (!mounted) return;
-
-      if (!verified) {
-        _msg(
-          t(
-            'गलत OTP है। कृपया दोबारा जाँचें।',
-            'Wrong OTP. Please check again.',
-          ),
-        );
-        _otp.clear();
-        return;
-      }
-
-      _msg(t('OTP सत्यापित हो गया।', 'OTP verified.'));
-      _goHome();
-    } catch (e) {
-      if (mounted) {
-        _msg(e.toString().replaceFirst('Exception: ', ''));
-        _otp.clear();
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _verifyingOtp = false);
-      }
-    }
-  }
-
-  void _goToPhone() {
-    _scroll.animateTo(
-      0,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
-
-    _phoneFocus.requestFocus();
-  }
-
-  String get _phoneShown {
-    final phone = _sentTo;
-
-    if (phone.length == 10) {
-      return '+91 ${phone.substring(0, 5)} ${phone.substring(5)}';
-    }
-
-    return '+91';
   }
 
   Widget _langToggle() {
@@ -516,424 +308,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  BoxDecoration _cardDecoration() {
-    return BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
-    );
-  }
-
-  Widget _phoneCard() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.phone,
-                  color: Colors.white,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t(
-                        'मोबाइल नंबर से लॉगिन करें',
-                        'Login with mobile number',
-                      ),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t(
-                        'अपना 10 अंकों का मोबाइल नंबर दर्ज करें।',
-                        'Enter your 10-digit mobile number.',
-                      ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            height: 54,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _phoneError != null
-                    ? AppColors.danger
-                    : AppColors.border,
-                width: 1.3,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      right: BorderSide(color: AppColors.border),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Text('🇮🇳', style: TextStyle(fontSize: 20)),
-                      SizedBox(width: 8),
-                      Text(
-                        '+91',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: AppColors.text,
-                        ),
-                      ),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        size: 20,
-                        color: AppColors.text,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _phone,
-                    focusNode: _phoneFocus,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(10),
-                    ],
-                    onChanged: (_) {
-                      if (_phoneError != null) {
-                        setState(() => _phoneError = null);
-                      }
-                    },
-                    onSubmitted: (_) => _sendOtp(),
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: AppColors.text,
-                      letterSpacing: 1,
-                    ),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      hintText: t(
-                        'मोबाइल नंबर दर्ज करें',
-                        'Enter mobile number',
-                      ),
-                      hintStyle: TextStyle(
-                        fontSize: 15,
-                        color: AppColors.muted,
-                        letterSpacing: 0,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (_phoneError != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              _phoneError!,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.danger,
-              ),
-            ),
-          ],
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: _sendingOtp ? null : _sendOtp,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: _sendingOtp
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          t('OTP भेजें', 'Send OTP'),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward, size: 20),
-                      ],
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _orDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 60, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(child: Divider(color: AppColors.border)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Text(
-              t('या', 'or'),
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.muted,
-              ),
-            ),
-          ),
-          Expanded(child: Divider(color: AppColors.border)),
-        ],
-      ),
-    );
-  }
-
-  Widget _otpBoxes() {
-    final value = _otp.text;
-
-    return GestureDetector(
-      onTap: () => _otpFocus.requestFocus(),
-      child: Stack(
-        children: [
-          Row(
-            children: List.generate(6, (index) {
-              final hasValue = index < value.length;
-              final active = _otpFocus.hasFocus &&
-                  (index == value.length ||
-                      (value.length == 6 && index == 5));
-
-              return Expanded(
-                child: Container(
-                  height: 54,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: active
-                          ? AppColors.primary
-                          : AppColors.border,
-                      width: active ? 1.8 : 1.2,
-                    ),
-                  ),
-                  child: Text(
-                    hasValue ? value[index] : '–',
-                    style: TextStyle(
-                      fontSize: hasValue ? 22 : 18,
-                      fontWeight: FontWeight.w700,
-                      color: hasValue
-                          ? AppColors.text
-                          : AppColors.muted,
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0,
-              child: TextField(
-                controller: _otp,
-                focusNode: _otpFocus,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                onChanged: _onOtpChanged,
-                showCursor: false,
-                enableInteractiveSelection: false,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _otpCard() {
-    final secondsText = _seconds.toString().padLeft(2, '0');
-    final canResend = _otpSent && _seconds == 0 && !_sendingOtp;
-
-    return Opacity(
-      opacity: _otpSent ? 1 : 0.6,
-      child: IgnorePointer(
-        ignoring: !_otpSent,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.verified_user,
-                    size: 44,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t('OTP दर्ज करें', 'Enter OTP'),
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        _otpSent
-                            ? Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: t(
-                                        'आपके मोबाइल नंबर ',
-                                        'Enter the 6-digit OTP sent to ',
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: _phoneShown,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.text,
-                                      ),
-                                    ),
-                                    TextSpan(
-                                      text: t(
-                                        ' पर भेजा गया 6 अंकों का OTP दर्ज करें।',
-                                        '.',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.muted,
-                                ),
-                              )
-                            : Text(
-                                t(
-                                  'पहले ऊपर नंबर डालकर OTP भेजें।',
-                                  'First enter your number above and send the OTP.',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _otpBoxes(),
-              const SizedBox(height: 14),
-              Center(
-                child: GestureDetector(
-                  onTap: canResend ? _resend : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.refresh,
-                        size: 20,
-                        color: canResend
-                            ? AppColors.primary
-                            : AppColors.muted,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _sendingOtp
-                            ? t('OTP भेजा जा रहा है...', 'Sending OTP...')
-                            : _seconds > 0
-                                ? t(
-                                    'OTP दोबारा भेजें (00:$secondsText)',
-                                    'Resend OTP (00:$secondsText)',
-                                  )
-                                : t('OTP दोबारा भेजें', 'Resend OTP'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: canResend
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                          color: canResend
-                              ? AppColors.primary
-                              : AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_verifyingOtp) ...[
-                const SizedBox(height: 12),
-                const Center(
-                  child: CircularProgressIndicator(),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _googleButton() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -983,44 +357,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-        ),
-      ),
-    );
-  }
-
-  Widget _alreadyHaveAccount() {
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: InkWell(
-        onTap: _goToPhone,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.person_outline,
-                size: 22,
-                color: AppColors.text,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                t('पहले से अकाउंट है? ', 'Already have an account? '),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.text,
-                ),
-              ),
-              Text(
-                t('लॉगिन करें', 'Log in'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -1094,11 +430,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     _logoRow(),
                     _hero(width),
                     _features(),
-                    _phoneCard(),
-                    _orDivider(),
-                    _otpCard(),
                     _googleButton(),
-                    _alreadyHaveAccount(),
                     _terms(),
                   ],
                 ),
