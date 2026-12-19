@@ -33,7 +33,10 @@ class AreaItem {
   final double lat;
   final double lng;
   final String? category;
-  const AreaItem(this.name, this.lat, this.lng, {this.category});
+
+  /// मूल अंग्रेज़ी नाम (name अब हिंदी में है); अंग्रेज़ी में खोजने के काम आता है
+  final String? nameEn;
+  const AreaItem(this.name, this.lat, this.lng, {this.category, this.nameEn});
 }
 
 /// Google Places/Geocoding सीधे ऐप से नहीं, हमारे सुरक्षित सर्वर फ़ंक्शन (places-proxy) से चलते हैं,
@@ -89,13 +92,14 @@ class PlacesService {
     Future<List<AreaItem>> read() async {
       final rows = await _db
           .from('city_areas')
-          .select('name, lat, lng, category')
+          .select('name, name_en, lat, lng, category')
           .eq('city', city)
           .order('name');
       return (rows as List)
           .map((r) => AreaItem(
               '${r['name']}', (r['lat'] as num).toDouble(), (r['lng'] as num).toDouble(),
-              category: r['category'] as String?))
+              category: r['category'] as String?,
+              nameEn: r['name_en'] as String?))
           .toList();
     }
 
