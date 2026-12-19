@@ -499,8 +499,9 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _amenitiesBlock() {
+    // सिर्फ वही सुविधाएँ जो मालिक ने टिक की हैं; कुछ न हो तो पूरा सेक्शन छिपा रहता है
     final items =
-        allAmenities.where((a) => l.amenities.contains(a.id)).toList();
+        amenityCatalog.where((a) => l.amenities.contains(a.id)).toList();
     if (items.isEmpty) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
@@ -513,49 +514,32 @@ class _DetailScreenState extends State<DetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            t('सुविधाएँ', 'Amenities'),
+            t('कमरे के साथ क्या मिलेगा', 'Facilities (Room ke saath kya milega)'),
             style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.text),
           ),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, c) {
-              const gap = 8.0;
-              final w = (c.maxWidth - gap * 3) / 4;
-              return Wrap(
-                spacing: gap,
-                runSpacing: 12,
-                children: items
-                    .map((a) => SizedBox(
-                          width: w,
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: AppColors.tint,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(a.icon,
-                                    size: 24, color: AppColors.primary),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                a.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    fontSize: 12, color: AppColors.text),
-                              ),
-                            ],
-                          ),
-                        ))
-                    .toList(),
-              );
-            },
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: items
+                .map((a) => Chip(
+                      avatar: Icon(a.icon, size: 18, color: AppColors.primary),
+                      label: Text(
+                        a.label,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.text),
+                      ),
+                      backgroundColor: AppColors.surface,
+                      shape: StadiumBorder(
+                          side: BorderSide(color: AppColors.border)),
+                      visualDensity: VisualDensity.compact,
+                    ))
+                .toList(),
           ),
         ],
       ),

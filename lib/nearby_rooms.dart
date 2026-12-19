@@ -74,7 +74,7 @@ class NearbyRooms extends StatelessWidget {
 
   Widget _card(BuildContext context, Listing l, double km) {
     final fav = appState.isFav(l.id);
-    final ams = allAmenities.where((a) => l.amenities.contains(a.id)).take(2);
+    final ams = amenityCatalog.where((a) => l.amenities.contains(a.id)).take(2);
     return GestureDetector(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => DetailScreen(listing: l)),

@@ -61,6 +61,7 @@ extension _AddListingSteps on _AddListingScreenState {
         _photosCard(),
         _rentCard(),
         _locationCard(),
+        _facilitiesCard(),
         _optionalTile(),
       ],
     );
@@ -409,6 +410,58 @@ extension _AddListingSteps on _AddListingScreenState {
     );
   }
 
+  // ------------------------------------------------------------ सुविधाएँ (टिक करें)
+
+  /// "Room ke saath kya milega? (Tick karein)": सब वैकल्पिक, टाइप कुछ नहीं करना।
+  /// चुने हुए id _amen में जाते हैं, जो पहले की तरह amenities कॉलम में सेव होते हैं।
+  Widget _facilitiesCard() {
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(t('कमरे के साथ क्या मिलेगा? (टिक करें)',
+              'Room ke saath kya milega? (Tick karein)')),
+          Text(
+            t('सिर्फ वही चुनें जो आपके कमरे में है। कुछ भी लिखना नहीं है।',
+                'Pick only what your room has. No typing needed.'),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: facilityOptions.map((a) {
+              final on = _amen.contains(a.id);
+              return FilterChip(
+                avatar: Icon(a.icon,
+                    size: 18, color: on ? Colors.white : AppColors.primary),
+                label: Text(a.label),
+                selected: on,
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.tint,
+                checkmarkColor: Colors.white,
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: on ? Colors.white : AppColors.primary,
+                ),
+                side: BorderSide(
+                    color: on ? AppColors.primary : AppColors.border),
+                onSelected: (v) => _set(() {
+                  if (v) {
+                    _amen.add(a.id);
+                  } else {
+                    _amen.remove(a.id);
+                  }
+                }),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ------------------------------------------------------------ बाकी सब (वैकल्पिक)
 
   Widget _optionalTile() {
@@ -575,75 +628,6 @@ extension _AddListingSteps on _AddListingScreenState {
           hint: t('जैसे - 1st Floor', 'e.g. 1st Floor'),
           icon: Icons.apartment,
           maxLength: 20),
-
-      // सुविधाएँ (Wi-Fi, पार्किंग, पानी, बिजली...)
-      _label(t('सुविधाएँ (चुनें)', 'Amenities (select)')),
-      LayoutBuilder(
-        builder: (context, c) {
-          const gap = 8.0;
-          final w = (c.maxWidth - gap * 4) / 5;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: allAmenities.map((a) {
-              final on = _amen.contains(a.id);
-              return GestureDetector(
-                onTap: () => _set(() {
-                  if (on) {
-                    _amen.remove(a.id);
-                  } else {
-                    _amen.add(a.id);
-                  }
-                }),
-                child: Container(
-                  width: w,
-                  height: 78,
-                  decoration: BoxDecoration(
-                    color: on ? AppColors.tint : AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: on ? AppColors.primary : AppColors.border,
-                      width: on ? 1.5 : 1,
-                    ),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: Icon(
-                          on ? Icons.check_circle : Icons.circle_outlined,
-                          size: 16,
-                          color: on ? AppColors.primary : AppColors.border,
-                        ),
-                      ),
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(a.icon, size: 24, color: AppColors.primary),
-                            const SizedBox(height: 5),
-                            Text(
-                              a.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.text),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          );
-        },
-      ),
-      const SizedBox(height: 14),
 
       // विवरण / नियम
       _field(t('विवरण / नियम', 'Description / Rules'), _desc,

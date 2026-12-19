@@ -142,6 +142,32 @@ const List<Amenity> allAmenities = [
   Amenity('tv', 'TV', 'TV', Icons.tv),
 ];
 
+/// "कमरे के साथ क्या मिलेगा? (टिक करें)": लिस्टिंग फॉर्म के 10 विकल्प (सब वैकल्पिक)।
+/// wifi, parking, balcony, bed के id पहले वाले ही हैं; बाकी नए हैं।
+/// ये Supabase के room_listings.amenities (jsonb) में id की लिस्ट बनकर सेव होते हैं।
+const List<Amenity> facilityOptions = [
+  Amenity('attached_bath', 'अटैच बाथरूम', 'Attach Bathroom',
+      Icons.bathtub_outlined),
+  Amenity('water_24x7', '24x7 पानी', '24x7 Paani', Icons.water_drop),
+  Amenity('wifi', 'Wi-Fi', 'Wi-Fi', Icons.wifi),
+  Amenity('parking', 'पार्किंग', 'Parking', Icons.local_parking),
+  Amenity('geyser', 'गीज़र / गर्म पानी', 'Geyser / Garam Paani', Icons.hot_tub),
+  Amenity('separate_meter', 'बिजली अलग (मीटर)', 'Bijli Alag (Meter)',
+      Icons.speed),
+  Amenity('kitchen_gas', 'किचन / गैस की इजाज़त', 'Kitchen / Gas Allowed',
+      Icons.kitchen),
+  Amenity('bed', 'बेड / फर्निश्ड', 'Bed / Furnished', Icons.bed),
+  Amenity('balcony', 'बालकनी', 'Balcony', Icons.balcony),
+  Amenity('cctv', 'CCTV / सुरक्षित एंट्री', 'CCTV / Safe Entry', Icons.videocam),
+];
+
+/// दिखाने के लिए (कमरे की डिटेल, कार्ड): ऊपर के 10 विकल्प + पुराने वे विकल्प जो इनमें नहीं हैं,
+/// ताकि पुरानी लिस्टिंग के AC, TV आदि भी दिखते रहें। (फ़िल्टर अभी allAmenities ही इस्तेमाल करता है)
+final List<Amenity> amenityCatalog = [
+  ...facilityOptions,
+  ...allAmenities.where((a) => !facilityOptions.any((f) => f.id == a.id)),
+];
+
 /// भारतीय तरीके से अंक लिखना: 12000 -> 12,000 और 100000 -> 1,00,000
 String inr(int n) {
   final s = n.toString();
