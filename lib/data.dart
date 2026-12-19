@@ -47,7 +47,7 @@ const Map<String, String> cityHindi = {
   'Haripurdhar': 'हरिपुरधार',
   'Kaffota': 'काफोटा',
   'Kala Amb': 'काला अंब',
-  'Kamrau': 'कमरऊ',
+  'Kamrau': 'कमरौ',
   'Majra': 'माजरा',
   'Nahan': 'नाहन',
   'Naina Tikkar': 'नैना टिक्कर',
