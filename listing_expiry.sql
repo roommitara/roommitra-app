@@ -73,6 +73,7 @@ begin
          reminder_sent_at = null, reminder_pushed_at = null,
          is_available = true
    where id = p_listing;
+  perform set_config('roommitra.expiry_rpc', 'off', true);
   return v_new;
 end $$;
 revoke all on function public.confirm_listing_available(uuid) from public, anon;
