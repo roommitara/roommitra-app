@@ -111,7 +111,12 @@ class _AreaSheetState extends State<_AreaSheet> {
     final q = _q.trim().toLowerCase();
     final list = all == null
         ? <AreaItem>[]
-        : all.where((a) => q.isEmpty || a.name.toLowerCase().contains(q)).toList();
+        : all
+            .where((a) =>
+                q.isEmpty ||
+                a.name.toLowerCase().contains(q) ||
+                (a.nameEn ?? '').toLowerCase().contains(q))
+            .toList();
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: SizedBox(
