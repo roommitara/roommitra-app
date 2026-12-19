@@ -271,7 +271,7 @@ class Listing {
     return Listing(
       id: r['id'].toString(),
       title: (r['title'] ?? '').toString(),
-      area: locality.isEmpty ? city : '$locality, $city',
+      area: (locality.isEmpty || locality == city) ? city : '$locality, $city',
       city: city,
       type: (r['room_type'] ?? 'Room').toString(),
       kind: kindRaw.isEmpty ? 'रूम' : kindRaw,

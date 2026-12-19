@@ -105,6 +105,9 @@ class ListingService {
       if (msg.contains('Listing limit reached')) {
         throw const ListingError('limit');
       }
+      if (msg.contains('At least 3 photos')) {
+        throw const ListingError('photos_min');
+      }
       throw const ListingError('save');
     }
 
@@ -113,9 +116,9 @@ class ListingService {
       await client.from('room_listing_private').insert({
         'listing_id': listingId,
         'owner_id': uid,
-        'full_address': fullAddress,
+        'full_address': fullAddress.isEmpty ? null : fullAddress,
         'owner_name': ownerName.isEmpty ? null : ownerName,
-        'owner_contact_phone': phone,
+        'owner_contact_phone': phone.isEmpty ? null : phone,
         'owner_whatsapp': whatsapp.isEmpty ? null : whatsapp,
       });
     } catch (_) {

@@ -1,19 +1,46 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'area_picker.dart';
 import 'data.dart';
-import 'guide_video.dart';
 import 'home_screen.dart' show RoomMitraLogo;
 import 'listing_service.dart';
 import 'listing_success_screen.dart';
 import 'location_picker_screen.dart';
+import 'places_service.dart';
 import 'strings.dart';
 import 'theme.dart';
 
-// फॉर्म के 6 स्टेप add_listing_steps.dart में हैं (यह उसी फ़ाइल का हिस्सा है)
+// फॉर्म के हिस्से (फोटो, किराया, लोकेशन, वैकल्पिक जानकारी) add_listing_steps.dart में हैं
+// (यह उसी फ़ाइल का हिस्सा है)
 part 'add_listing_steps.dart';
+
+/// "फॉर्म नहीं भरना? WhatsApp पर भेजें" दबाने पर यही चैट खुलती है
+const String _kWhatsappHelpUrl =
+    'https://wa.me/917559772533?text=Namaste,%20mujhe%20Room%20Mitra%20par%20apna%20room%20list%20karwana%20hai.';
+
+/// GPS की जगह से सबसे पास का शहर (60 km के अंदर और ऐप की शहर-सूची में हो तभी)
+String? _nearestCityKey(double lat, double lng) {
+  String? best;
+  var bestKm = 1e9;
+  for (final e in cityMapCenters.entries) {
+    final c = e.value;
+    final dLat = (c[0] - lat) * 111.0;
+    final dLng = (c[1] - lng) * 111.0 * math.cos(lat * math.pi / 180);
+    final km = math.sqrt(dLat * dLat + dLng * dLng);
+    if (km < bestKm) {
+      bestKm = km;
+      best = e.key;
+    }
+  }
+  if (best != null && bestKm <= 60 && allCities.contains(best)) return best;
+  return null;
+}
 
 class AddListingScreen extends StatefulWidget {
   final VoidCallback onDone;
@@ -24,21 +51,9 @@ class AddListingScreen extends StatefulWidget {
 }
 
 class _AddListingScreenState extends State<AddListingScreen> {
-  static const int _lastStep = 6;
-
   // steps फ़ाइल (extension) में static नहीं दिखते, इसलिए ये getter हैं
-  int get _minPhotos => 8;
+  int get _minPhotos => 1;
   int get _maxPhotos => 12;
-
-  List<String> get _stepLabels => [
-        t('जानकारी', 'Details'),
-        t('किराया', 'Rent'),
-        t('फोटो', 'Photos'),
-        t('सुविधाएँ', 'Amenities'),
-        t('पता', 'Address'),
-        t('मैप पिन', 'Map pin'),
-        t('समाप्त', 'Finish'),
-      ];
 
   List<String> get _photoLabels => [
         t('कमरे की मुख्य फोटो', 'Main room photo'),
@@ -53,14 +68,18 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   final ScrollController _scroll = ScrollController();
   final ImagePicker _picker = ImagePicker();
+  final ExpansionTileController _optCtrl = ExpansionTileController();
 
-  int _step = 0;
   String _category = 'single_room';
   String _gender = 'male';
   String _city = 'Nahan';
   int _rooms = 1;
   bool _submitting = false;
-  LocationResult? _loc; // मैप पर लगाया गया पिन
+  bool _locBusy = false;
+
+  /// "Room Post Karein" दबाने के बाद ही लाल गड़बड़ी-संदेश दिखाओ
+  bool _showErrors = false;
+  LocationResult? _loc; // GPS या मैप से सेट की गई जगह
 
   final _title = TextEditingController();
   final _area = TextEditingController();
@@ -96,6 +115,10 @@ class _AddListingScreenState extends State<AddListingScreen> {
   // steps फ़ाइल (extension) से setState चलाने के लिए
   void _set(VoidCallback f) => setState(f);
 
+  void _msg(String text) {
+    if (mounted) showMsg(context, text);
+  }
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -105,89 +128,38 @@ class _AddListingScreenState extends State<AddListingScreen> {
     super.dispose();
   }
 
-  // ------------------------------------------------------------ स्टेप चलाना
+  // ------------------------------------------------------------ जाँच
 
-  void _goStep(int s) {
-    setState(() => _step = s);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(0);
-    });
-  }
-
-  String? _validate(int s) {
-    if (s == 0) {
-      final needsGender = _category == 'sharing' || _category == 'girls_boys';
-      if (needsGender && _gender != 'male' && _gender != 'female') {
-        return t('किनके लिए है, यह चुनें', 'Choose who it is for');
-      }
-      if (_title.text.trim().length < 3) {
-        return t('लिस्टिंग का शीर्षक लिखें', 'Enter the listing title');
-      }
-      if (_area.text.trim().isEmpty) {
-        return t('इलाका/एरिया लिखें', 'Enter the area/locality');
-      }
-      if (_desc.text.trim().length < 10) {
-        return t('विवरण कम से कम 10 अक्षर का लिखें',
-            'Write a description of at least 10 characters');
-      }
-    } else if (s == 1) {
-      final rent = int.tryParse(_rent.text.trim()) ?? 0;
-      if (rent < 500) {
-        return t('सही किराया लिखें (कम से कम ₹500)',
-            'Enter a valid rent (at least ₹500)');
-      }
-    } else if (s == 2) {
-      if (_photos.length < _minPhotos) {
-        return t('कम से कम $_minPhotos फोटो जोड़ें (अभी ${_photos.length})',
-            'Add at least $_minPhotos photos (now ${_photos.length})');
-      }
-    } else if (s == 3) {
-      if (_name.text.trim().length < 2) {
-        return t('अपना नाम लिखें', 'Enter your name');
-      }
-      if (_phone.text.trim().length != 10) {
-        return t('मोबाइल नंबर 10 अंकों का होना चाहिए',
-            'Mobile number must be 10 digits');
-      }
-      final w = _whatsapp.text.trim();
-      if (w.isNotEmpty && w.length != 10) {
-        return t('WhatsApp नंबर 10 अंकों का होना चाहिए',
-            'WhatsApp number must be 10 digits');
-      }
-    } else if (s == 4) {
-      if (_address.text.trim().length < 5) {
-        return t('पूरा पता लिखें', 'Enter the full address');
-      }
-    } else if (s == 5) {
-      if (_loc == null) {
-        return t('नक्शे पर अपनी प्रॉपर्टी का पिन लगाएँ',
-            'Place your property pin on the map');
-      }
+  /// सिर्फ 3 ज़रूरी चीज़ें: फोटो, किराया, लोकेशन।
+  /// बाकी सब वैकल्पिक है। (सिर्फ इतना: फोन भरा है तो 10 अंक, वरना सर्वर सेव नहीं करता)
+  String? _validate() {
+    if (_photos.length < _minPhotos) {
+      return t('कम से कम $_minPhotos फोटो जोड़ें',
+          'Add at least $_minPhotos photo');
+    }
+    final rent = int.tryParse(_rent.text.trim()) ?? 0;
+    if (rent <= 0) {
+      return t('किराया लिखें (0 से ज़्यादा)', 'Enter the rent (more than 0)');
+    }
+    if (_loc == null) {
+      return t('पहले अपनी बिल्डिंग की लोकेशन सेट करें',
+          'Please set your building location first');
+    }
+    final p = _phone.text.trim();
+    final w = _whatsapp.text.trim();
+    if ((p.isNotEmpty && p.length != 10) || (w.isNotEmpty && w.length != 10)) {
+      try {
+        _optCtrl.expand();
+      } catch (_) {}
+      return t('नंबर 10 अंकों का लिखें, या खाली छोड़ दें',
+          'Enter a 10-digit number, or leave it empty');
     }
     return null;
   }
 
-  void _next() {
-    if (_submitting) return;
-    final err = _validate(_step);
-    if (err != null) {
-      showMsg(context, err);
-      return;
-    }
-    if (_step < _lastStep) {
-      _goStep(_step + 1);
-    } else {
-      _submit();
-    }
-  }
-
   void _back() {
     if (_submitting) return;
-    if (_step > 0) {
-      _goStep(_step - 1);
-    } else {
-      widget.onDone();
-    }
+    widget.onDone();
   }
 
   String _errorText(Object e) {
@@ -202,6 +174,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
       case 'limit':
         return t('आप अधिकतम 10 लिस्टिंग रख सकते हैं',
             'You can keep a maximum of 10 listings');
+      case 'photos_min':
+        return t('अभी सर्वर पर कम से कम 3 फोटो चाहिए। 3 फोटो जोड़कर फिर कोशिश करें',
+            'The server currently needs at least 3 photos. Add 3 photos and try again');
       default:
         return t('लिस्टिंग सेव नहीं हो सकी, दोबारा कोशिश करें',
             'Could not save the listing, please try again');
@@ -210,31 +185,45 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   Future<void> _submit() async {
     if (_submitting) return;
-    // सभी स्टेप दोबारा जाँचो, कोई गड़बड़ हो तो उसी स्टेप पर ले जाओ
-    for (var s = 0; s <= 5; s++) {
-      final err = _validate(s);
-      if (err != null) {
-        _goStep(s);
-        showMsg(context, err);
-        return;
-      }
+    final err = _validate();
+    if (err != null) {
+      setState(() => _showErrors = true);
+      showMsg(context, err);
+      return;
     }
-
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _submitting = true);
     try {
       final needsGender = _category == 'sharing' || _category == 'girls_boys';
+      final loc = _loc!;
+
+      // खाली छोड़े गए वैकल्पिक फ़ील्ड के लिए अपने आप की वैल्यू
+      final area = _area.text.trim();
+      final where = area.isNotEmpty ? area : _city;
+      final typedTitle = _title.text.trim();
+      final title = typedTitle.length >= 3 ? typedTitle : 'Room for Rent in $where';
+      var locality = area.isNotEmpty
+          ? area
+          : (loc.locality.isNotEmpty ? loc.locality : _city);
+      if (locality.length > 80) locality = locality.substring(0, 80);
+
+      var address = _address.text.trim();
+      if (address.isEmpty) address = loc.address.trim();
       final landmark = _landmark.text.trim();
-      final address = landmark.isEmpty
-          ? _address.text.trim()
-          : '${_address.text.trim()}\nLandmark: $landmark';
+      if (landmark.isNotEmpty) {
+        address = address.isEmpty
+            ? 'Landmark: $landmark'
+            : '$address\nLandmark: $landmark';
+      }
+      if (address.length > 290) address = address.substring(0, 290);
 
       await ListingService.submit(
         category: _category,
         roomType: roomTypeFor(_category, _rooms),
-        title: _title.text.trim(),
+        title: title,
         description: _desc.text.trim(),
         city: _city,
-        locality: _area.text.trim(),
+        locality: locality,
         rooms: _rooms,
         monthlyRent: int.tryParse(_rent.text.trim()) ?? 0,
         securityDeposit: int.tryParse(_deposit.text.trim()) ?? 0,
@@ -245,8 +234,8 @@ class _AddListingScreenState extends State<AddListingScreen> {
         girlsOnly: _category == 'girls_boys' && _gender == 'female',
         commercial: _category == 'shop',
         fullAddress: address,
-        lat: _loc!.lat,
-        lng: _loc!.lng,
+        lat: loc.lat,
+        lng: loc.lng,
         ownerName: _name.text.trim(),
         phone: _phone.text.trim(),
         whatsapp: _whatsapp.text.trim(),
@@ -281,7 +270,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
       _city = 'Nahan';
       _rooms = 1;
       _loc = null;
-      _step = 0;
+      _showErrors = false;
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
@@ -336,6 +325,118 @@ class _AddListingScreenState extends State<AddListingScreen> {
     }
   }
 
+  // ------------------------------------------------------------ लोकेशन
+
+  /// जगह मिलने पर खाली फ़ील्ड (पता, इलाका, शहर) अपने आप भर दो; मालिक बाद में बदल सकता है
+  void _applyLocation(LocationResult r) {
+    _loc = r;
+    final oldCity = _city;
+    if (allCities.contains(r.city)) {
+      _city = r.city;
+    } else {
+      final near = _nearestCityKey(r.lat, r.lng);
+      if (near != null) _city = near;
+    }
+    if (_city != oldCity) _area.clear();
+    if (_address.text.trim().isEmpty && r.address.isNotEmpty) {
+      _address.text = r.address;
+    }
+    if (_area.text.trim().isEmpty && r.locality.isNotEmpty) {
+      _area.text = r.locality;
+    }
+  }
+
+  /// एक टच में GPS से बिल्डिंग की जगह (latitude/longitude) लेना
+  Future<void> _useGps() async {
+    if (_locBusy || _submitting) return;
+    setState(() => _locBusy = true);
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        _msg(t('फोन की लोकेशन (GPS) चालू करें',
+            'Turn on your phone location (GPS)'));
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.deniedForever) {
+        _msg(t('लोकेशन की इजाज़त बंद है। फोन की सेटिंग में ऐप को इजाज़त दें',
+            'Location permission is blocked. Allow it for the app in phone settings'));
+        await Geolocator.openAppSettings();
+        return;
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.unableToDetermine) {
+        _msg(t('लोकेशन की इजाज़त नहीं मिली। आप "मैप पर एडजस्ट करें" से भी जगह चुन सकते हैं',
+            'Location permission denied. You can also choose the spot with "Map pe adjust karein"'));
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+
+      // पता/इलाका पाने की कोशिश (न मिले तो भी जगह सेव हो जाती है)
+      var address = '';
+      var city = '';
+      var locality = '';
+      try {
+        final info = await PlacesService.reverse(pos.latitude, pos.longitude)
+            .timeout(const Duration(seconds: 8));
+        if (info != null) {
+          address = info.address;
+          city = info.city;
+          locality = info.locality;
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _applyLocation(LocationResult(
+          lat: pos.latitude,
+          lng: pos.longitude,
+          address: address,
+          city: city,
+          locality: locality,
+        ));
+      });
+    } on TimeoutException {
+      _msg(t('GPS से जगह नहीं मिली। खुली जगह में जाकर फिर कोशिश करें',
+          'Could not get a GPS fix. Go to an open area and try again'));
+    } catch (_) {
+      _msg(t('GPS से लोकेशन नहीं मिल सकी। "मैप पर एडजस्ट करें" से जगह चुनें',
+          'Could not get location from GPS. Choose the spot with "Map pe adjust karein"'));
+    } finally {
+      if (mounted) setState(() => _locBusy = false);
+    }
+  }
+
+  /// "Map pe adjust karein": पहले से बना मैप-पिन स्क्रीन
+  Future<void> _pickLocation() async {
+    final r = await Navigator.of(context).push<LocationResult>(
+      MaterialPageRoute<LocationResult>(
+        builder: (_) => LocationPickerScreen(initial: _loc),
+      ),
+    );
+    if (r == null || !mounted) return;
+    setState(() => _applyLocation(r));
+  }
+
+  Future<void> _openWhatsapp() async {
+    try {
+      final ok = await launchUrl(Uri.parse(_kWhatsappHelpUrl),
+          mode: LaunchMode.externalApplication);
+      if (!ok) {
+        _msg(t('WhatsApp नहीं खुल सका', 'Could not open WhatsApp'));
+      }
+    } catch (_) {
+      _msg(t('WhatsApp नहीं खुल सका', 'Could not open WhatsApp'));
+    }
+  }
+
   // ------------------------------------------------------------ छोटे विजेट
 
   Widget _topBar() {
@@ -367,79 +468,6 @@ class _AddListingScreenState extends State<AddListingScreen> {
           const Icon(Icons.help_outline, color: Colors.white),
         ],
       ),
-    );
-  }
-
-  Widget _stepper() {
-    final labels = _stepLabels;
-    final items = <Widget>[];
-    for (var i = 0; i < labels.length; i++) {
-      final done = i < _step;
-      final cur = i == _step;
-      final lineColor = AppColors.primary;
-      items.add(
-        Expanded(
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      height: 2,
-                      color: i == 0
-                          ? Colors.transparent
-                          : (i <= _step ? lineColor : AppColors.border),
-                    ),
-                  ),
-                  Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: (done || cur) ? AppColors.primary : AppColors.tint,
-                      shape: BoxShape.circle,
-                    ),
-                    child: done
-                        ? const Icon(Icons.check, size: 18, color: Colors.white)
-                        : Text(
-                            '${i + 1}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: cur ? Colors.white : AppColors.muted,
-                            ),
-                          ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: 2,
-                      color: i == labels.length - 1
-                          ? Colors.transparent
-                          : (i < _step ? lineColor : AppColors.border),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                labels[i],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 10,
-                  height: 1.2,
-                  fontWeight: cur ? FontWeight.w800 : FontWeight.w500,
-                  color: (done || cur) ? AppColors.text : AppColors.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: items),
     );
   }
 
@@ -484,7 +512,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     );
   }
 
-  Widget _card(Widget child) {
+  Widget _card(Widget child, {bool error = false}) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
@@ -492,9 +520,23 @@ class _AddListingScreenState extends State<AddListingScreen> {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: error ? AppColors.danger : AppColors.border,
+          width: error ? 1.5 : 1,
+        ),
       ),
       child: child,
+    );
+  }
+
+  Widget _errText(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+            fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.danger),
+      ),
     );
   }
 
@@ -522,13 +564,14 @@ class _AddListingScreenState extends State<AddListingScreen> {
     );
   }
 
-  InputDecoration _deco(String hint, {IconData? icon}) {
+  InputDecoration _deco(String hint, {IconData? icon, String? error}) {
     OutlineInputBorder b(Color c) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: c),
         );
     return InputDecoration(
       hintText: hint,
+      errorText: error,
       hintStyle: TextStyle(fontSize: 14, color: AppColors.muted),
       prefixIcon:
           icon == null ? null : Icon(icon, color: AppColors.primary, size: 22),
@@ -539,6 +582,8 @@ class _AddListingScreenState extends State<AddListingScreen> {
           const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       enabledBorder: b(AppColors.border),
       focusedBorder: b(AppColors.primary),
+      errorBorder: b(AppColors.danger),
+      focusedErrorBorder: b(AppColors.danger),
       border: b(AppColors.border),
     );
   }
@@ -553,6 +598,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     int? maxLength,
     int maxLines = 1,
     bool digitsOnly = false,
+    String? error,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,7 +613,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
               digitsOnly ? [FilteringTextInputFormatter.digitsOnly] : null,
           onChanged: (_) => setState(() {}),
           style: TextStyle(fontSize: 15, color: AppColors.text),
-          decoration: _deco(hint, icon: icon),
+          decoration: _deco(hint, icon: icon, error: error),
         ),
         const SizedBox(height: 10),
       ],
@@ -609,276 +655,9 @@ class _AddListingScreenState extends State<AddListingScreen> {
     );
   }
 
-  // ------------------------------------------------------------ मैप पिन
-
-  Future<void> _pickLocation() async {
-    final r = await Navigator.of(context).push<LocationResult>(
-      MaterialPageRoute<LocationResult>(
-        builder: (_) => LocationPickerScreen(initial: _loc),
-      ),
-    );
-    if (r == null || !mounted) return;
-    setState(() {
-      _loc = r;
-      // खाली फ़ील्ड मैप के पते से अपने आप भर दो (मालिक बाद में बदल सकता है)
-      if (_address.text.trim().isEmpty) _address.text = r.address;
-      if (_area.text.trim().isEmpty && r.locality.isNotEmpty) {
-        _area.text = r.locality;
-      }
-      if (allCities.contains(r.city)) _city = r.city;
-    });
-  }
-
-  Widget _stepPin() {
-    final loc = _loc;
-    return Column(
-      children: [
-        _headerCard(
-            Icons.pin_drop,
-            t('प्रॉपर्टी का मैप पिन', 'Property map pin'),
-            t('नक्शे पर ठीक वही जगह चुनें जहाँ आपकी प्रॉपर्टी है',
-                'Choose the exact spot of your property on the map')),
-        _card(
-          loc == null
-              ? Column(
-                  children: [
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        color: AppColors.tint,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.add_location_alt,
-                          size: 44, color: AppColors.primary),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      t('अभी पिन नहीं लगा है', 'No pin placed yet'),
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.text),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      t('GPS से अपनी मौजूदा जगह लें, पता खोजें या नक्शा खिसकाकर पिन लगाएँ।',
-                          'Use GPS, search an address or move the map to place the pin.'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 13, height: 1.4, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton.icon(
-                        onPressed: _pickLocation,
-                        icon: const Icon(Icons.map, size: 22),
-                        label: Text(t('नक्शे पर पिन लगाएँ', 'Place pin on map')),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          textStyle: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w700),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.check_circle,
-                            color: AppColors.primary, size: 26),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            t('पिन लग गया है', 'Pin placed'),
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.text),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.tintLight,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(Icons.location_on,
-                                  size: 20, color: AppColors.primary),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  loc.address,
-                                  style: TextStyle(
-                                      fontSize: 13.5,
-                                      height: 1.4,
-                                      color: AppColors.text),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${loc.lat.toStringAsFixed(5)}, ${loc.lng.toStringAsFixed(5)}',
-                            style: TextStyle(
-                                fontSize: 12, color: AppColors.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 46,
-                      child: OutlinedButton.icon(
-                        onPressed: _pickLocation,
-                        icon: const Icon(Icons.edit_location_alt, size: 20),
-                        label: Text(t('पिन बदलें', 'Change pin')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          side: BorderSide(
-                              color: AppColors.primary, width: 1.2),
-                          textStyle: const TextStyle(
-                              fontSize: 14.5, fontWeight: FontWeight.w700),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.tint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline,
-                  color: AppColors.primary, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  t(
-                    'यह पिन नज़दीकी कमरे दिखाने और किरायेदार को Google Maps में रास्ता दिखाने के काम आएगा।',
-                    'This pin is used to show nearby rooms and to give tenants directions in Google Maps.',
-                  ),
-                  style: TextStyle(
-                      fontSize: 12.5, height: 1.4, color: AppColors.text),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ------------------------------------------------------------ बॉडी / बटन
-
-  Widget _body() {
-    switch (_step) {
-      case 0:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_category'),
-              asset: 'assets/guide_category.mp4',
-              hi: 'यहाँ अपने कमरे का प्रकार चुनिए, फिर नाम लिखिए, इलाका बताइए और कमरों की संख्या भरिए।',
-              en: 'Choose your room type here, then enter the title, area and number of rooms.',
-            ),
-            _step0(),
-          ],
-        );
-      case 1:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_rent'),
-              asset: 'assets/guide_rent.mp4',
-              hi: 'यहाँ अपना किराया भरें। आप महीने के कितने रुपये पर कमरा देना चाहते हैं?',
-              en: 'Enter your rent here. How much per month do you want for the room?',
-            ),
-            _step1(),
-          ],
-        );
-      case 2:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_photos'),
-              asset: 'assets/guide_photos.mp4',
-              hi: 'यहाँ कमरे की कम से कम आठ साफ़ फोटो डालिए। रोशनी में खींची हुई फोटो ज़्यादा लोगों को पसंद आती हैं।',
-              en: 'Add at least eight clear photos of the room here. Photos taken in good light attract more people.',
-            ),
-            _step2(),
-          ],
-        );
-      case 3:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_amenities'),
-              asset: 'assets/guide_amenities.mp4',
-              hi: 'यहाँ कमरे की सुविधाएँ चुनिए, और अपना नाम व फोन नंबर भरिए, ताकि किरायेदार सीधे आपसे बात कर सकें।',
-              en: 'Choose the room facilities here, and enter your name and phone number so tenants can contact you directly.',
-            ),
-            _step3(),
-          ],
-        );
-      case 4:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_address'),
-              asset: 'assets/guide_address.mp4',
-              hi: 'यहाँ अपने कमरे का पूरा पता लिखिए और पास की कोई जानी-पहचानी जगह बताइए, ताकि लोग आसानी से ढूँढ सकें।',
-              en: 'Write the full address of your room here and mention a nearby landmark so people can find it easily.',
-            ),
-            _step4(),
-          ],
-        );
-      case 5:
-        return Column(
-          children: [
-            GuideVideo(
-              key: const ValueKey('guide_map'),
-              asset: 'assets/guide_map.mp4',
-              hi: 'अब नक्शे में पिन अपने कमरे की सही जगह पर रखिए, ताकि पास के लोगों को आपका कमरा दिख सके।',
-              en: 'Now place the pin on the map at your room\'s exact location so nearby people can see your room.',
-            ),
-            _stepPin(),
-          ],
-        );
-      default:
-        return _step5();
-    }
-  }
+  // ------------------------------------------------------------ नीचे का बटन
 
   Widget _bottomBar() {
-    final last = _step == _lastStep;
     return Container(
       padding: EdgeInsets.fromLTRB(
           16, 10, 16, 10 + MediaQuery.of(context).padding.bottom),
@@ -889,61 +668,70 @@ class _AddListingScreenState extends State<AddListingScreen> {
               color: Color(0x14000000), blurRadius: 10, offset: Offset(0, -2)),
         ],
       ),
-      child: Row(
-        children: [
-          if (_step > 0) ...[
-            SizedBox(
-              height: 52,
-              child: OutlinedButton.icon(
-                onPressed: _submitting ? null : _back,
-                icon: const Icon(Icons.arrow_back, size: 18),
-                label: Text(t('पिछला', 'Back')),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: BorderSide(color: AppColors.primary, width: 1.2),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  textStyle: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 54,
+        child: ElevatedButton.icon(
+          onPressed: _submitting ? null : _submit,
+          icon: _submitting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: Colors.white),
+                )
+              : const Icon(Icons.send, size: 20),
+          label: Text(_submitting
+              ? t('पोस्ट हो रहा है...', 'Posting...')
+              : t('रूम पोस्ट करें', 'Room Post Karein')),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: AppColors.primary,
+            disabledForegroundColor: Colors.white70,
+            textStyle:
+                const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// फोटो अपलोड + सेव के दौरान पूरी स्क्रीन पर लोडिंग (बीच में दोबारा दबाना बंद)
+  Widget _submitOverlay() {
+    return Positioned.fill(
+      child: AbsorbPointer(
+        child: Container(
+          color: const Color(0x80000000),
+          alignment: Alignment.center,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 40),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: SizedBox(
-              height: 52,
-              child: ElevatedButton.icon(
-                onPressed: _submitting ? null : _next,
-                icon: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : Icon(last ? Icons.send : Icons.arrow_forward, size: 20),
-                iconAlignment: IconAlignment.end,
-                label: Text(_submitting
-                    ? t('भेज रहे हैं...', 'Submitting...')
-                    : last
-                        ? t('लिस्टिंग सबमिट करें', 'Submit listing')
-                        : t('अगला चरण', 'Next step')),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: AppColors.primary,
-                  disabledForegroundColor: Colors.white70,
-                  textStyle: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 14),
+                Text(
+                  t('फोटो अपलोड हो रही हैं और रूम सेव हो रहा है...\nकृपया थोड़ा रुकें',
+                      'Uploading photos and saving your room...\nPlease wait a moment'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text),
                 ),
-              ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -955,20 +743,24 @@ class _AddListingScreenState extends State<AddListingScreen> {
       builder: (context, lang, _) {
         return Scaffold(
           backgroundColor: AppColors.bg,
-          body: Column(
+          body: Stack(
             children: [
-              _topBar(),
-              _stepper(),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _scroll,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                  child: _body(),
-                ),
+              Column(
+                children: [
+                  _topBar(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scroll,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: _body(),
+                    ),
+                  ),
+                  _bottomBar(),
+                ],
               ),
-              _bottomBar(),
+              if (_submitting) _submitOverlay(),
             ],
           ),
         );
