@@ -787,7 +787,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     spacing: 12,
                     runSpacing: 4,
                     children: [
-                      ...allAmenities
+                      ...amenityCatalog
                           .where((a) => l.amenities.contains(a.id))
                           .take(3)
                           .map((a) => _stat(a.icon, a.label)),

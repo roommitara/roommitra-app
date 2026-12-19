@@ -136,7 +136,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   String _amenityLine(Listing l) {
-    return allAmenities
+    return amenityCatalog
         .where((a) => l.amenities.contains(a.id))
         .map((a) => a.label)
         .take(5)
