@@ -626,6 +626,30 @@ const Map<String, List<double>> cityCenters = {
   'Shimla': [31.1048, 77.1734],
 };
 
+/// नक्शा खुलते समय शुरुआती जगह के लिए: ऊपर वाले शहर + सिरमौर के बाकी कस्बे।
+/// (फोन की जगह से शहर पहचानने और Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
+/// अक्षांश/देशांतर GeoNames (open-meteo geocoding) और Wikipedia से लिए गए; Haripurdhar व
+/// Nohradhar ifoundbutterflies.org के नाम वाले ठिकाने से। लगभग केंद्र हैं, सटीक पिन नहीं।
+/// Kaffota, Naina Tikkar, Ronhat, Sarahan (Pachhad) के पक्के निर्देशांक अभी नहीं मिले, इसलिए नहीं डाले।
+const Map<String, List<double>> cityMapCenters = {
+  ...cityCenters,
+  'Bagthan': [30.68534, 77.27950],
+  'Banethi': [30.63384, 77.27219],
+  'Dadahu': [30.59922, 77.43673],
+  'Dhaula Kuan': [30.50160, 77.48262],
+  'Haripurdhar': [30.76801, 77.52898],
+  'Kala Amb': [30.49721, 77.21358],
+  'Kamrau': [30.60326, 77.67530],
+  'Majra': [30.49129, 77.53017],
+  'Narag': [30.81820, 77.18954],
+  'Nohradhar': [30.81388, 77.41999],
+  'Rajban': [30.52633, 77.66282],
+  'Rajgarh': [30.85142, 77.30066],
+  'Sangrah': [30.69689, 77.41971],
+  'Sataun': [30.55786, 77.63918],
+  'Shillai': [30.66361, 77.76750],
+};
+
 /// होम से किसी श्रेणी पर दबाने पर खोज स्क्रीन में यही फ़िल्टर लग जाता है
 final ValueNotifier<Filters?> searchPreset = ValueNotifier<Filters?>(null);
 

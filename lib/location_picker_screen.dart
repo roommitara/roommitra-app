@@ -39,7 +39,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   // नक्शा खुलते समय सिर्फ देखने की शुरुआती जगह (नाहन के आसपास)।
   // यह सेव नहीं होती, मालिक को पिन खुद तय करना होगा।
   LatLng get _defaultView {
-    final c = cityCenters[appState.city] ?? const [30.5593, 77.2959];
+    final c = cityMapCenters[appState.city] ?? const [30.5593, 77.2959];
     return LatLng(c[0], c[1]);
   }
 
