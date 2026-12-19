@@ -626,8 +626,8 @@ const Map<String, List<double>> cityCenters = {
   'Shimla': [31.1048, 77.1734],
 };
 
-/// नक्शा खुलते समय शुरुआती जगह के लिए: ऊपर वाले शहर + सिरमौर के बाकी कस्बे।
-/// (फोन की जगह से शहर पहचानने और Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
+/// नक्शा खुलते समय शुरुआती जगह और फोन की जगह से शहर पहचानने के लिए:
+/// ऊपर वाले शहर + सिरमौर के बाकी कस्बे। (Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
 /// अक्षांश/देशांतर GeoNames (open-meteo geocoding) और Wikipedia से लिए गए; Haripurdhar व
 /// Nohradhar ifoundbutterflies.org के नाम वाले ठिकाने से। लगभग केंद्र हैं, सटीक पिन नहीं।
 /// Kaffota, Naina Tikkar, Ronhat, Sarahan (Pachhad) के पक्के निर्देशांक अभी नहीं मिले, इसलिए नहीं डाले।
@@ -693,7 +693,7 @@ class AppState extends ChangeNotifier {
     if (!autoCity || _manualCity) return;
     String? best;
     var bestKm = 1e9;
-    cityCenters.forEach((name, c) {
+    cityMapCenters.forEach((name, c) {
       final dLat = (c[0] - lat) * 111.0;
       final dLng = (c[1] - lng) * 111.0 * math.cos(lat * math.pi / 180);
       final km = math.sqrt(dLat * dLat + dLng * dLng);
