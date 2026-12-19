@@ -42,10 +42,10 @@ const List<String> allCities = [...sirmaurCities, 'Solan', 'Shimla'];
 const Map<String, String> cityHindi = {
   'Bagthan': 'बागथन',
   'Banethi': 'बनेठी',
-  'Dadahu': 'दादाहू',
+  'Dadahu': 'ददाहू',
   'Dhaula Kuan': 'धौला कुआं',
   'Haripurdhar': 'हरिपुरधार',
-  'Kaffota': 'काफोटा',
+  'Kaffota': 'कफोटा',
   'Kala Amb': 'काला अंब',
   'Kamrau': 'कमरौ',
   'Majra': 'माजरा',
