@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart'
+    show FlutterMap, InteractionOptions, InteractiveFlag, MapOptions, Marker, MarkerLayer, TileLayer;
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'home_screen.dart' show RoomMitraLogo;
@@ -145,6 +148,31 @@ class _DetailScreenState extends State<DetailScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       showMsg(context, t('मैप नहीं खुल सका', 'Could not open the map'));
+    }
+  }
+
+  /// सेव की हुई जगह सही है? null, 0 या दुनिया के दायरे से बाहर हो तो नक्शा नहीं दिखाएँगे
+  bool get _hasCoords {
+    final la = l.lat;
+    final ln = l.lng;
+    if (la == null || ln == null) return false;
+    if (la == 0 || ln == 0) return false;
+    if (la.isNaN || ln.isNaN) return false;
+    return la.abs() <= 90 && ln.abs() <= 180;
+  }
+
+  Future<void> _navigate() async {
+    final uri = Uri.parse(
+        'https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}');
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        showMsg(context, t('रास्ता नहीं खुल सका', 'Could not open directions'));
+      }
+    } catch (_) {
+      if (mounted) {
+        showMsg(context, t('रास्ता नहीं खुल सका', 'Could not open directions'));
+      }
     }
   }
 
@@ -739,6 +767,114 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
+  /// सही अक्षांश/देशांतर होने पर: OpenStreetMap का छोटा नक्शा + "रास्ता देखें" बटन
+  Widget _mapBlock() {
+    final point = LatLng(l.lat!, l.lng!);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.map, size: 20, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(t('लोकेशन और रास्ता', 'Location & Rasta'),
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text)),
+              ),
+            ],
+          ),
+          if (l.area.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(l.area,
+                style: TextStyle(fontSize: 13, color: AppColors.muted)),
+          ],
+          const SizedBox(height: 10),
+          Container(
+            height: 180,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Stack(
+              children: [
+                // नक्शा सिर्फ़ दिखाने के लिए: छूने/खींचने से पेज का स्क्रॉल नहीं रुकेगा
+                IgnorePointer(
+                  child: FlutterMap(
+                    options: MapOptions(
+                      initialCenter: point,
+                      initialZoom: 15,
+                      interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.none),
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.roommitra.roommitra_app',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: point,
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.topCenter,
+                            child: const Icon(Icons.location_on,
+                                color: Colors.red, size: 44),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 6,
+                  bottom: 4,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    color: Colors.white70,
+                    child: const Text('© OpenStreetMap',
+                        style: TextStyle(fontSize: 10, color: Colors.black87)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: ElevatedButton.icon(
+              onPressed: _navigate,
+              icon: const Icon(Icons.directions, size: 20),
+              label: Text(t('रास्ता देखें (Navigate)', 'Rasta Dekhein (Navigate)')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                textStyle:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _safetyNote() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -871,7 +1007,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             const SizedBox(height: 16),
                             _ownerBlock(),
                             const SizedBox(height: 16),
-                            _locationBlock(),
+                            _hasCoords ? _mapBlock() : _locationBlock(),
                             const SizedBox(height: 16),
                             _safetyNote(),
                           ],
