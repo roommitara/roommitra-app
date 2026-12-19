@@ -9,6 +9,9 @@ import 'listing_service.dart';
 import 'strings.dart';
 import 'theme.dart';
 
+/// approved लिस्टिंग की 15-दिन वाली हालत (auto-expire)।
+enum _Life { none, active, expiringSoon, expired }
+
 /// डेमो: सिर्फ इस फोन में जोड़ी गई लिस्टिंग (ऑनलाइन सेव नहीं होतीं)।
 /// असली लिस्टिंग नीचे MyRealListingsStore में Supabase से आती हैं।
 class MyListing {
@@ -72,6 +75,9 @@ class MyRealListingsStore extends ChangeNotifier {
   String? error;
   String? _uid;
 
+  /// listing id -> expires_at (कब तक सक्रिय; auto-expire के लिए)
+  Map<String, DateTime> expiresAt = <String, DateTime>{};
+
   Future<void> load() async {
     if (loading) return;
     final user = Supabase.instance.client.auth.currentUser;
@@ -79,6 +85,7 @@ class MyRealListingsStore extends ChangeNotifier {
     if (_uid != user?.id) {
       _uid = user?.id;
       items = <Listing>[];
+      expiresAt = <String, DateTime>{};
       loaded = false;
     }
     loading = true;
@@ -94,15 +101,20 @@ class MyRealListingsStore extends ChangeNotifier {
         final rows = await Supabase.instance.client
             .from('room_listings')
             .select(
-                'id, owner_id, title, description, city, locality, monthly_rent, photo_urls, amenities, is_available, status')
+                'id, owner_id, title, description, city, locality, monthly_rent, photo_urls, amenities, is_available, status, expires_at')
             .eq('owner_id', user.id);
         final list = <Listing>[];
+        final exp = <String, DateTime>{};
         var i = 0;
         for (final r in rows) {
-          list.add(Listing.fromRow(Map<String, dynamic>.from(r), i));
+          final row = Map<String, dynamic>.from(r);
+          list.add(Listing.fromRow(row, i));
+          final e = DateTime.tryParse('${row['expires_at'] ?? ''}');
+          if (e != null) exp['${row['id']}'] = e.toLocal();
           i++;
         }
         items = list;
+        expiresAt = exp;
         loaded = true;
       }
     } catch (e) {
@@ -266,14 +278,42 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
   // असली लिस्टिंग (Supabase)
   // ---------------------------------------------------------------------
 
+  /// Active / Expiring Soon (3 दिन या कम बचे) / Expired (auto-hide हो चुकी)
+  _Life _life(Listing l) {
+    if (l.status != 'approved') return _Life.none;
+    final exp = myRealListings.expiresAt[l.id];
+    if (exp == null) return l.isAvailable ? _Life.active : _Life.none;
+    final left = exp.difference(DateTime.now());
+    if (l.isAvailable) {
+      return left <= const Duration(days: 3)
+          ? _Life.expiringSoon
+          : _Life.active;
+    }
+    return left <= Duration.zero ? _Life.expired : _Life.none;
+  }
+
+  int _daysLeft(Listing l) {
+    final exp = myRealListings.expiresAt[l.id];
+    if (exp == null) return 0;
+    final hours = exp.difference(DateTime.now()).inHours;
+    return hours <= 0 ? 0 : (hours / 24).ceil();
+  }
+
   Widget _realStatusChip(Listing l) {
     Color bg;
     String text;
     switch (l.status) {
       case 'approved':
-        if (l.isAvailable) {
+        final life = _life(l);
+        if (life == _Life.expiringSoon) {
+          bg = const Color(0xFFB45309);
+          text = t('जल्द समाप्त होगी', 'Expiring Soon');
+        } else if (life == _Life.expired) {
+          bg = AppColors.danger;
+          text = t('छिपी / समाप्त', 'Hidden / Expired');
+        } else if (l.isAvailable) {
           bg = AppColors.primary;
-          text = t('सार्वजनिक (सक्रिय)', 'Live');
+          text = t('सार्वजनिक (सक्रिय)', 'Active');
         } else {
           bg = AppColors.muted;
           text = t('अनुपलब्ध', 'Unavailable');
@@ -319,6 +359,22 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
 
   String _statusNote(Listing l) {
     switch (l.status) {
+      case 'approved':
+        final life = _life(l);
+        if (life == _Life.expiringSoon) {
+          final d = _daysLeft(l);
+          final whenHi = d <= 0 ? 'आज ही' : '$d दिन में';
+          final whenEn = d <= 0 ? 'today' : 'in $d day(s)';
+          return t(
+              'यह लिस्टिंग $whenHi अपने-आप छिप जाएगी। कमरा अभी खाली है तो कन्फ़र्म करें।',
+              'This listing will auto-hide $whenEn. Confirm if the room is still available.');
+        }
+        if (life == _Life.expired) {
+          return t(
+              'कन्फ़र्म न होने से यह लिस्टिंग अपने-आप छिप गई है। दोबारा सक्रिय करने पर 15 दिन के लिए फिर दिखेगी।',
+              'This listing was auto-hidden because it was not confirmed. Activate it again to show it for 15 more days.');
+        }
+        return '';
       case 'pending':
         return t(
             'एडमिन की मंज़ूरी का इंतज़ार है। मंज़ूरी तक यह सार्वजनिक नहीं दिखेगी।',
@@ -418,6 +474,41 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     }
   }
 
+  /// "अभी खाली है" / "दोबारा सक्रिय करें": 15 दिन का नया समय (RPC confirm_listing_available)
+  Future<void> _confirmAvailable(Listing l, {required bool reactivate}) async {
+    setState(() => _busyId = l.id);
+    String? err;
+    try {
+      await Supabase.instance.client.rpc(
+        'confirm_listing_available',
+        params: {'p_listing': l.id},
+      );
+    } on PostgrestException catch (e) {
+      err = e.message;
+    } catch (_) {
+      err = t('इंटरनेट जाँचकर फिर कोशिश करें',
+          'Check your internet and try again');
+    }
+    if (err == null) {
+      await myRealListings.load();
+      await listingsStore.load();
+    }
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    if (err != null) {
+      showMsg(context,
+          '${t('बदलाव नहीं हो सका', 'Could not make the change')}: $err');
+      return;
+    }
+    showMsg(
+        context,
+        reactivate
+            ? t('लिस्टिंग फिर से सक्रिय हो गई। अगले 15 दिन दिखेगी।',
+                'Listing is active again. It will show for the next 15 days.')
+            : t('ठीक है! लिस्टिंग 15 दिन और सक्रिय रहेगी।',
+                'Done! Your listing stays active for 15 more days.'));
+  }
+
   Future<void> _deleteReal(Listing l) async {
     final ok = await _confirm(
         t('लिस्टिंग हटाएं?', 'Delete listing?'),
@@ -450,7 +541,11 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
 
   Widget _realCard(Listing l) {
     final busy = _busyId == l.id;
-    final canMarkRented = l.status == 'approved' && l.isAvailable;
+    final life = _life(l);
+    final canKeep = life == _Life.active || life == _Life.expiringSoon;
+    final canReactivate = life == _Life.expired;
+    final canMarkRented =
+        l.status == 'approved' && (l.isAvailable || canReactivate);
     final canRelist = l.status == 'rented';
     final note = _statusNote(l);
     return Container(
@@ -617,10 +712,22 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
                   );
                   if (changed == true) await myRealListings.load();
                 }),
+                if (canKeep)
+                  _actionBtn(
+                      Icons.check_circle_outline,
+                      t('अभी खाली है (सक्रिय रखें)',
+                          'Abhi Khali Hai (Keep Active)'),
+                      () => _confirmAvailable(l, reactivate: false)),
+                if (canReactivate)
+                  _actionBtn(
+                      Icons.refresh,
+                      t('दोबारा सक्रिय करें', 'Dobara Active Karein'),
+                      () => _confirmAvailable(l, reactivate: true)),
                 if (canMarkRented)
                   _actionBtn(
                       Icons.key,
-                      t('किराये पर चढ़ गया', 'Mark as Rented'),
+                      t('किराये पर चढ़ गया (छिपाएं)',
+                          'Rent pe Lag Gaya (Hide)'),
                       () => _changeRental(l, rented: true)),
                 if (canRelist)
                   _actionBtn(
