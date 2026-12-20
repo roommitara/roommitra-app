@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_map/flutter_map.dart'
     show FlutterMap, InteractionOptions, InteractiveFlag, MapOptions, Marker, MarkerLayer, TileLayer;
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'home_screen.dart' show RoomMitraLogo;
+import 'invite_screen.dart' show appShareLink;
 import 'owner_contact.dart';
 import 'owner_profile_screen.dart';
 import 'report_screen.dart';
@@ -176,6 +178,48 @@ class _DetailScreenState extends State<DetailScreen> {
     }
   }
 
+  /// WhatsApp पर भेजने का मैसेज। मालिक का फोन नंबर और पूरा पता इसमें नहीं जाता।
+  String _shareText() {
+    final facilities = amenityCatalog
+        .where((a) => l.amenities.contains(a.id))
+        .map((a) => a.label)
+        .join(', ');
+    final b = StringBuffer()
+      ..writeln('🏠 ${l.title}')
+      ..writeln('₹${inr(l.price)}${t('/माह', '/month')}')
+      ..writeln('📍 ${l.area}');
+    if (facilities.isNotEmpty) {
+      b.writeln('✅ ${t('सुविधाएँ', 'Facilities')}: $facilities');
+    }
+    if (_hasCoords) {
+      b.writeln(
+          '🗺️ https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}');
+    }
+    b
+      ..writeln()
+      ..write(t('RoomMitra ऐप में देखें।', 'See it on the RoomMitra app.'));
+    if (appShareLink.isNotEmpty) b.write(' $appShareLink');
+    return b.toString();
+  }
+
+  /// WhatsApp खोलकर कमरे की जानकारी भेजो; न खुले तो मैसेज कॉपी कर दो
+  Future<void> _shareRoom() async {
+    final text = _shareText();
+    try {
+      final uri =
+          Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (ok) return;
+    } catch (_) {}
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) {
+      showMsg(
+          context,
+          t('WhatsApp नहीं खुला। जानकारी कॉपी हो गई है, कहीं भी पेस्ट करके भेजें।',
+              'Could not open WhatsApp. Details copied; paste them anywhere to share.'));
+    }
+  }
+
   Widget _topBar() {
     return _greenBar(
       context,
@@ -194,10 +238,8 @@ class _DetailScreenState extends State<DetailScreen> {
           },
         ),
         IconButton(
-          onPressed: () => showMsg(
-              context,
-              t('शेयर करने की सुविधा बाद में जुड़ेगी',
-                  'Share option will be added later')),
+          tooltip: t('WhatsApp पर शेयर करें', 'Share on WhatsApp'),
+          onPressed: _shareRoom,
           icon: const Icon(Icons.share, color: Colors.white),
         ),
         PopupMenuButton<String>(
