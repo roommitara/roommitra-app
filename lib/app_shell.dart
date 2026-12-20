@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'add_listing_screen.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'notification_service.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
 import 'strings.dart';
@@ -20,19 +21,47 @@ class _AppShellState extends State<AppShell> {
   void _go(int i) => setState(() => _index = i);
 
   Widget _navItem(
-      int i, IconData icon, IconData activeIcon, String label) {
+      int i, IconData icon, IconData activeIcon, String label,
+      {bool badge = false}) {
     final sel = _index == i;
+    final ic = Icon(
+      sel ? activeIcon : icon,
+      size: 27,
+      color: sel ? AppColors.primary : AppColors.muted,
+    );
+    // न पढ़े नोटिफिकेशन हों तो आइकॉन पर छोटा लाल बिंदु
+    final Widget iconWidget = badge
+        ? ListenableBuilder(
+            listenable: NotificationService.instance,
+            builder: (context, _) => Stack(
+              clipBehavior: Clip.none,
+              children: [
+                ic,
+                if (NotificationService.instance.unread > 0)
+                  Positioned(
+                    right: -2,
+                    top: -1,
+                    child: Container(
+                      width: 11,
+                      height: 11,
+                      decoration: BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.surface, width: 1.5),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : ic;
     return Expanded(
       child: InkWell(
         onTap: () => _go(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              sel ? activeIcon : icon,
-              size: 27,
-              color: sel ? AppColors.primary : AppColors.muted,
-            ),
+            iconWidget,
             const SizedBox(height: 4),
             Text(
               label,
@@ -107,7 +136,8 @@ class _AppShellState extends State<AppShell> {
             _navItem(3, Icons.favorite_border, Icons.favorite,
                 t('पसंदीदा', 'Favorites')),
             _navItem(4, Icons.person_outline, Icons.person,
-                t('प्रोफाइल', 'Profile')),
+                t('प्रोफाइल', 'Profile'),
+                badge: true),
           ],
         ),
       ),
