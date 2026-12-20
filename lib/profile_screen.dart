@@ -10,6 +10,7 @@ import 'location_service.dart';
 import 'login_screen.dart';
 import 'messages_screen.dart';
 import 'my_listings_screen.dart';
+import 'notifications_screen.dart';
 import 'otp_service.dart';
 import 'push_service.dart';
 import 'strings.dart';
@@ -305,6 +306,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// घंटी दबाने पर नोटिफिकेशन खुलते हैं; "कमरा खाली है?" सूचना दबाने पर मेरी लिस्टिंग
+  void _openNotifications(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsScreen(
+          onOpenListings: () {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => MyListingsScreen(onAdd: widget.onAdd),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _topBar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -320,6 +338,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           const RoomMitraLogo(),
           const Spacer(),
+          NotificationBell(onTap: () => _openNotifications(context)),
+          const SizedBox(width: 2),
           _langToggle(),
         ],
       ),

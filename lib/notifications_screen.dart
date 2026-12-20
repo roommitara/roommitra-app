@@ -7,7 +7,9 @@ import 'theme.dart';
 
 /// असली नोटिफिकेशन: कमरा मंज़ूर/रिजेक्ट/छिपा, और एडमिन के लिए नया कमरा व रिपोर्ट।
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  /// "क्या कमरा खाली है?" वाली सूचना दबाने पर मेरी लिस्टिंग खोलने के लिए
+  final VoidCallback? onOpenListings;
+  const NotificationsScreen({super.key, this.onOpenListings});
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -34,6 +36,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return Icons.fact_check;
       case 'report':
         return Icons.flag;
+      case 'expiry_reminder':
+        return Icons.event_available;
       default:
         return Icons.notifications;
     }
@@ -47,6 +51,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       case 'report':
         return AppColors.danger;
       case 'hidden':
+      case 'expiry_reminder':
         return const Color(0xFFF2A81D);
       default:
         return AppColors.primaryDark;
@@ -82,7 +87,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       onDismissed: (_) => _svc.delete(n),
       child: GestureDetector(
-        onTap: () => _svc.markRead(n),
+        onTap: () {
+          _svc.markRead(n);
+          if (n.kind == 'expiry_reminder') widget.onOpenListings?.call();
+        },
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(12),
@@ -226,6 +234,58 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// घंटी का आइकॉन + न पढ़े नोटिफिकेशन की गिनती। दबाने पर नोटिफिकेशन खुलते हैं।
+class NotificationBell extends StatelessWidget {
+  final VoidCallback onTap;
+  const NotificationBell({super.key, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final svc = NotificationService.instance;
+    return ListenableBuilder(
+      listenable: svc,
+      builder: (context, _) {
+        final n = svc.unread;
+        return IconButton(
+          tooltip: t('नोटिफिकेशन', 'Notifications'),
+          onPressed: onTap,
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.notifications_none,
+                  color: Colors.white, size: 28),
+              if (n > 0)
+                Positioned(
+                  right: -5,
+                  top: -5,
+                  child: Container(
+                    constraints:
+                        const BoxConstraints(minWidth: 17, minHeight: 17),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.danger,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    child: Text(
+                      n > 9 ? '9+' : '$n',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          height: 1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
