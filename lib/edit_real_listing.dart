@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data.dart';
+import 'facility_chips.dart';
 import 'strings.dart';
 import 'theme.dart';
 
-/// मालिक अपनी असली लिस्टिंग का शीर्षक, विवरण, किराया और डिपॉजिट बदल सकता है।
+/// मालिक अपनी असली लिस्टिंग का शीर्षक, विवरण, किराया, डिपॉजिट और सुविधाएँ (टिक) बदल सकता है।
 /// सुरक्षा: बदलाव के बाद सर्वर खुद कमरे को फिर से जाँच (pending) में भेज देता है।
 class EditRealListingScreen extends StatefulWidget {
   final String listingId;
@@ -21,6 +22,9 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
   final _desc = TextEditingController();
   final _rent = TextEditingController();
   final _deposit = TextEditingController();
+  // सुविधाएँ: _amOrig सर्वर वाली लिस्ट, _am मालिक की मौजूदा टिक
+  List<String> _amOrig = [];
+  Set<String> _am = <String>{};
 
   bool _loading = true;
   bool _saving = false;
@@ -45,13 +49,18 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
     try {
       final row = await Supabase.instance.client
           .from('room_listings')
-          .select('title, description, monthly_rent, security_deposit')
+          .select('title, description, monthly_rent, security_deposit, amenities')
           .eq('id', widget.listingId)
           .single();
       _title.text = (row['title'] ?? '').toString();
       _desc.text = (row['description'] ?? '').toString();
       _rent.text = (row['monthly_rent'] ?? '').toString();
       _deposit.text = (row['security_deposit'] ?? 0).toString();
+      final rawAm = row['amenities'];
+      if (rawAm is List) {
+        _amOrig = rawAm.map((e) => e.toString()).toList();
+        _am = _amOrig.toSet();
+      }
       if (!mounted) return;
       setState(() => _loading = false);
     } catch (_) {
@@ -79,12 +88,20 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
     }
     setState(() => _saving = true);
     try {
-      await Supabase.instance.client.from('room_listings').update({
+      final data = <String, dynamic>{
         'title': title,
         'description': _desc.text.trim(),
         'monthly_rent': rent,
         'security_deposit': deposit,
-      }).eq('id', widget.listingId);
+      };
+      // सुविधाएँ तभी भेजो जब सच में बदली हों
+      final amChanged =
+          _am.length != _amOrig.length || !_am.containsAll(_amOrig);
+      if (amChanged) data['amenities'] = _am.toList();
+      await Supabase.instance.client
+          .from('room_listings')
+          .update(data)
+          .eq('id', widget.listingId);
       await listingsStore.load();
       if (!mounted) return;
       showMsg(
@@ -170,7 +187,21 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
                       _field(t('सिक्योरिटी डिपॉजिट (₹)', 'Security deposit (₹)'),
                           _deposit,
                           number: true),
-                      const SizedBox(height: 4),
+                      Text(
+                        t('कमरे के साथ क्या मिलेगा? (टिक करें)',
+                            'Room ke saath kya milega? (Tick karein)'),
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text),
+                      ),
+                      const SizedBox(height: 10),
+                      FacilityChips(
+                        options: amenityCatalog,
+                        selected: _am,
+                        onChanged: () => setState(() {}),
+                      ),
+                      const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,
                         height: 50,

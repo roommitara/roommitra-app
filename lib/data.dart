@@ -162,7 +162,7 @@ const List<Amenity> facilityOptions = [
 ];
 
 /// दिखाने के लिए (कमरे की डिटेल, कार्ड): ऊपर के 10 विकल्प + पुराने वे विकल्प जो इनमें नहीं हैं,
-/// ताकि पुरानी लिस्टिंग के AC, TV आदि भी दिखते रहें। (फ़िल्टर अभी allAmenities ही इस्तेमाल करता है)
+/// ताकि पुरानी लिस्टिंग के AC, TV आदि भी दिखते रहें। (फ़िल्टर और "लिस्टिंग बदलें" भी यही इस्तेमाल करते हैं)
 final List<Amenity> amenityCatalog = [
   ...facilityOptions,
   ...allAmenities.where((a) => !facilityOptions.any((f) => f.id == a.id)),

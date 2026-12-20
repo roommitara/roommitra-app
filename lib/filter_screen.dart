@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'data.dart';
+import 'facility_chips.dart';
 import 'home_screen.dart' show RoomMitraLogo;
 import 'strings.dart';
 import 'theme.dart';
@@ -372,75 +373,10 @@ class _FilterScreenState extends State<FilterScreen> {
           _title(Icons.star,
               t('सुविधाएँ (एक या अधिक चुनें)', 'Amenities (select one or more)')),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, c) {
-              const gap = 8.0;
-              final w = (c.maxWidth - gap * 4) / 5;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: allAmenities.map((a) {
-                  final on = _f.amenities.contains(a.id);
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        if (on) {
-                          _f.amenities.remove(a.id);
-                        } else {
-                          _f.amenities.add(a.id);
-                        }
-                      });
-                    },
-                    child: Container(
-                      width: w,
-                      height: 78,
-                      decoration: BoxDecoration(
-                        color: on ? AppColors.tint : AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: on ? AppColors.primary : AppColors.border,
-                          width: on ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: Icon(
-                              on
-                                  ? Icons.check_box
-                                  : Icons.check_box_outline_blank,
-                              size: 17,
-                              color: on ? AppColors.primary : AppColors.border,
-                            ),
-                          ),
-                          Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(a.icon,
-                                    size: 24, color: AppColors.primary),
-                                const SizedBox(height: 5),
-                                Text(
-                                  a.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.text),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
+          FacilityChips(
+            options: amenityCatalog,
+            selected: _f.amenities,
+            onChanged: () => setState(() {}),
           ),
         ],
       ),
