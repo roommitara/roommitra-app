@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write   # sirf APK ko Releases me daalne ke liye
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -158,3 +160,20 @@ jobs:
         with:
           name: RoomMitra-APK
           path: out/build/app/outputs/flutter-apk/app-release.apk
+      # APK ko Releases me seedhi .apk file ke roop me rakho (zip nahi). Fail ho to build fail nahi hoga.
+      # Hamesha ka seedha link:
+      # https://github.com/roommitara/roommitra-app/releases/latest/download/RoomMitra.apk
+      - name: Publish APK to Releases (direct download, no zip)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp out/build/app/outputs/flutter-apk/app-release.apk RoomMitra.apk
+          NOTES="Latest APK built from main (commit ${GITHUB_SHA::7}). Install it over the old app."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --notes "$NOTES"
+          else
+            gh release create latest --target "$GITHUB_SHA" --title "RoomMitra latest APK" --notes "$NOTES" --latest
+          fi
+          gh release upload latest RoomMitra.apk --clobber
