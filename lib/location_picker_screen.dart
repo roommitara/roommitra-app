@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 
 import 'data.dart';
+import 'map3d_view.dart';
 import 'places_service.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -52,7 +53,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     return LatLng(c[0], c[1]);
   }
 
-  final MapController _mapCtrl = MapController();
+  MapController _mapCtrl = MapController();
+  final Map3DController _ctrl3d = Map3DController();
   Timer? _searchTimer;
   Timer? _revTimer;
   final String _session =
@@ -61,8 +63,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
 
   /// नक्शे के बीच की जगह (पिन की जगह), नक्शा खिसकाते ही live बदलती है
   late LatLng _pin;
-  late final LatLng _initCenter; // नक्शे की शुरुआती जगह (सिर्फ एक बार तय)
-  late final double _initZoom;
+  late LatLng _initCenter; // सपाट (2D) नक्शे की शुरुआती जगह; 3D से लौटने पर नई तय होती है
+  late double _initZoom;
+  double _zoomNow = 14; // अभी का ज़ूम (2D और 3D दोनों में)
+  bool _threeD = false; // 3D (तिरछा) नक्शा चालू है?
+  int _gen2d = 0; // 3D से लौटने पर सपाट नक्शा नया बनाने के लिए
   late final ValueNotifier<LatLng> _live;
   bool _chosen = false; // क्या मालिक ने जगह तय की?
   bool _searching = false;
@@ -90,6 +95,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     }
     _initCenter = _pin;
     _initZoom = _chosen ? 17.0 : 14.0;
+    _zoomNow = _initZoom;
     _live = ValueNotifier<LatLng>(_pin);
   }
 
@@ -164,17 +170,42 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
   void _moveTo(LatLng p, double zoom) {
     _pin = p;
     _live.value = p;
+    _zoomNow = zoom;
+    if (_threeD) {
+      _ctrl3d.moveTo(p, zoom);
+      return;
+    }
     try {
       _mapCtrl.move(p, zoom);
     } catch (_) {}
   }
 
   void _zoomBy(double d) {
+    if (_threeD) {
+      _ctrl3d.zoomBy(d);
+      return;
+    }
     try {
       final cam = _mapCtrl.camera;
       final z = (cam.zoom + d).clamp(4.0, 20.0).toDouble();
       _mapCtrl.move(cam.center, z);
     } catch (_) {}
+  }
+
+  /// 2D <-> 3D। 2D में पिन सबसे सही लगता है; 3D सिर्फ आसपास देखने के लिए।
+  void _toggle3D() {
+    setState(() {
+      if (_threeD) {
+        // वापस सपाट नक्शा: अभी की जगह और ज़ूम से नया नक्शा
+        _initCenter = _pin;
+        _initZoom = _zoomNow;
+        _mapCtrl = MapController();
+        _gen2d++;
+        _threeD = false;
+      } else {
+        _threeD = true;
+      }
+    });
   }
 
   // ----------------------------- GPS -----------------------------
@@ -268,6 +299,13 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     if (!_chosen) {
       _msg(t('पहले जगह चुनें: नक्शा खिसकाएँ, GPS दबाएँ या पता खोजें',
           'Choose a place first: move the map, press My Location or search an address'));
+      return;
+    }
+    if (_threeD) {
+      // 3D में इमारत की छत ज़मीन से हटकर दिखती है, इसलिए पिन कुछ मीटर हट सकता है
+      _toggle3D();
+      _msg(t('3D में पिन थोड़ा हट सकता है। अब सपाट (2D) नक्शे में पिन जाँचकर फिर "सेव करें" दबाएँ',
+          '3D can shift the pin a little. Check the pin in the flat (2D) map, then press Save again'));
       return;
     }
     if (_saving) return;
@@ -456,8 +494,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
         ],
       ),
       child: Text(
-        t('मैप खिसकाकर पिन अपनी बिल्डिंग के ऊपर रखें',
-            'Map khiska kar pin apni building ke upar rakhein'),
+        _threeD
+            ? t('3D में पिन बिल्डिंग के नीचे (ज़मीन पर) रखें। सेव से पहले 2D में जाँच होगी।',
+                '3D me pin building ke neeche (zameen par) rakhein. Save se pehle 2D me check hoga.')
+            : t('मैप खिसकाकर पिन अपनी बिल्डिंग के ऊपर रखें',
+                'Map khiska kar pin apni building ke upar rakhein'),
         style: const TextStyle(
             fontSize: 12, height: 1.25, color: Color(0xFF222222)),
       ),
@@ -481,10 +522,63 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
     );
   }
 
+  /// 2D / 3D बदलने वाला छोटा बटन
+  Widget _threeDBtn() {
+    return Material(
+      color: _threeD ? AppColors.primary : AppColors.surface,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: _toggle3D,
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Text(
+              _threeD ? '2D' : '3D',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                color: _threeD ? Colors.white : AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mapArea() {
     return Stack(
       children: [
+        if (_threeD)
+          Positioned.fill(
+            child: Map3DView(
+              center: _pin,
+              zoom: _zoomNow.clamp(15.0, 19.0).toDouble(),
+              satellite: _satellite,
+              controller: _ctrl3d,
+              onCamera: (c, z) {
+                // बीच की जगह = पिन की जगह (live)। जगह सच में खिसकी हो तभी "चुनी हुई" मानें।
+                final moved = (c.latitude - _pin.latitude).abs() > 1e-7 ||
+                    (c.longitude - _pin.longitude).abs() > 1e-7;
+                _pin = c;
+                _live.value = c;
+                _zoomNow = z;
+                if (moved && (!_chosen || _results.isNotEmpty)) {
+                  setState(() {
+                    _chosen = true;
+                    _results = [];
+                  });
+                }
+                if (_chosen && moved) _scheduleReverse();
+              },
+            ),
+          )
+        else
         FlutterMap(
+          key: ValueKey('map2d_$_gen2d'),
           mapController: _mapCtrl,
           options: MapOptions(
             initialCenter: _initCenter,
@@ -503,6 +597,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
               // बीच की जगह = पिन की जगह (live)
               _pin = camera.center;
               _live.value = camera.center;
+              _zoomNow = camera.zoom;
               if (hasGesture && (!_chosen || _results.isNotEmpty)) {
                 setState(() {
                   _chosen = true;
@@ -572,7 +667,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
             child: Text(
               _satellite
                   ? 'Tiles © Esri — Maxar, Earthstar Geographics'
-                  : '© OpenStreetMap contributors',
+                  : (_threeD
+                      ? 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap'
+                      : '© OpenStreetMap contributors'),
               style: const TextStyle(fontSize: 9.5, color: Color(0xFF333333)),
             ),
           ),
@@ -610,6 +707,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _threeDBtn(),
+              const SizedBox(height: 8),
               _mapBtn(Icons.add, () => _zoomBy(1)),
               const SizedBox(height: 8),
               _mapBtn(Icons.remove, () => _zoomBy(-1)),

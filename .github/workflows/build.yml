@@ -151,6 +151,26 @@ jobs:
           else
             echo "No ANDROID_KEYSTORE_B64 secret, using random key"
           fi
+      - name: Make sure minSdk is at least 24 (3D map needs it)
+        run: |
+          python3 - << 'PYEOF'
+          import re, os
+          for name in ['build.gradle.kts', 'build.gradle']:
+              p = 'out/android/app/' + name
+              if not os.path.exists(p): continue
+              t = open(p).read()
+              if name.endswith('.kts'):
+                  n = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = maxOf(24, flutter.minSdkVersion)', t)
+              else:
+                  n = re.sub(r'minSdk(Version)?(\s*=\s*|\s+)flutter\.minSdkVersion', 'minSdkVersion Math.max(24, flutter.minSdkVersion)', t)
+              if n != t:
+                  open(p, 'w').write(n)
+                  print('minSdk raised in', p)
+              else:
+                  print('minSdk line unchanged in', p)
+              break
+          PYEOF
+          grep -n "minSdk" out/android/app/build.gradle* || true
       - name: Build
         working-directory: out
         run: |
@@ -164,6 +184,8 @@ jobs:
       # Hamesha ka seedha link:
       # https://github.com/roommitara/roommitra-app/releases/latest/download/RoomMitra.apk
       - name: Publish APK to Releases (direct download, no zip)
+        # sirf main se: branch par test build "latest" link ko na badle
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
