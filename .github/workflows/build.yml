@@ -175,7 +175,9 @@ jobs:
         working-directory: out
         run: |
           flutter pub get
-          flutter build apk --release
+          # x86_64 sirf emulator ke liye hota hai; usse hatane par APK chhota banta hai.
+          # Asli phones (arm64 aur arm32) dono chalte rahenge.
+          flutter build apk --release --target-platform android-arm,android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: RoomMitra-APK
