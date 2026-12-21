@@ -10,6 +10,7 @@ import 'invite_screen.dart' show appShareLink;
 import 'owner_contact.dart';
 import 'owner_profile_screen.dart';
 import 'report_screen.dart';
+import 'room_3d_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -176,6 +177,21 @@ class _DetailScreenState extends State<DetailScreen> {
         showMsg(context, t('रास्ता नहीं खुल सका', 'Could not open directions'));
       }
     }
+  }
+
+  /// पूरा-स्क्रीन 3D नक्शा (सिर्फ तब जब कमरे के सही अक्षांश/देशांतर हों)
+  void _open3D() {
+    if (l.lat == null || l.lng == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Room3DScreen(
+          title: l.title,
+          area: l.area,
+          point: LatLng(l.lat!, l.lng!),
+          onNavigate: _navigate,
+        ),
+      ),
+    );
   }
 
   /// WhatsApp पर भेजने का मैसेज। मालिक का फोन नंबर और पूरा पता इसमें नहीं जाता।
@@ -876,6 +892,24 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: _open3D,
+              icon: const Icon(Icons.view_in_ar, size: 20),
+              label: Text(t('3D में देखें', 'View in 3D')),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.primary),
+                textStyle:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
             ),
           ),
           const SizedBox(height: 10),
