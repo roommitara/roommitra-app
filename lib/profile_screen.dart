@@ -9,6 +9,7 @@ import 'invite_screen.dart';
 import 'location_service.dart';
 import 'login_screen.dart';
 import 'messages_screen.dart';
+import 'my_alerts_screen.dart';
 import 'my_listings_screen.dart';
 import 'notifications_screen.dart';
 import 'otp_service.dart';
@@ -696,6 +697,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             );
           },
         ),
+      _MenuItem(
+        Icons.notifications_active,
+        t('मेरे अलर्ट', 'My alerts'),
+        t('नया कमरा आते ही बताने वाले अलर्ट देखें, चालू/बंद करें',
+            'See, turn on/off or delete your new-room alerts'),
+        () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const MyAlertsScreen(),
+            ),
+          );
+        },
+      ),
       _MenuItem(
         Icons.manage_accounts,
         t('प्रोफाइल अपडेट करें', 'Update profile'),
