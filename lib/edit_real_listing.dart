@@ -4,10 +4,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data.dart';
 import 'facility_chips.dart';
+import 'location_picker_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
-/// मालिक अपनी असली लिस्टिंग का शीर्षक, विवरण, किराया, डिपॉजिट और सुविधाएँ (टिक) बदल सकता है।
+/// मालिक अपनी असली लिस्टिंग का शीर्षक, विवरण, किराया, डिपॉजिट, सुविधाएँ (टिक) और नक्शे की लोकेशन बदल सकता है।
 /// सुरक्षा: बदलाव के बाद सर्वर खुद कमरे को फिर से जाँच (pending) में भेज देता है।
 class EditRealListingScreen extends StatefulWidget {
   final String listingId;
@@ -25,6 +26,13 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
   // सुविधाएँ: _amOrig सर्वर वाली लिस्ट, _am मालिक की मौजूदा टिक
   List<String> _amOrig = [];
   Set<String> _am = <String>{};
+  // लोकेशन: सर्वर वाली (_lat/_lng) और मालिक की चुनी नई (_newLat/_newLng)
+  double? _lat;
+  double? _lng;
+  double? _newLat;
+  double? _newLng;
+  String _city = '';
+  String _locality = '';
 
   bool _loading = true;
   bool _saving = false;
@@ -49,13 +57,18 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
     try {
       final row = await Supabase.instance.client
           .from('room_listings')
-          .select('title, description, monthly_rent, security_deposit, amenities')
+          .select(
+              'title, description, monthly_rent, security_deposit, amenities, lat, lng, city, locality')
           .eq('id', widget.listingId)
           .single();
       _title.text = (row['title'] ?? '').toString();
       _desc.text = (row['description'] ?? '').toString();
       _rent.text = (row['monthly_rent'] ?? '').toString();
       _deposit.text = (row['security_deposit'] ?? 0).toString();
+      _lat = (row['lat'] as num?)?.toDouble();
+      _lng = (row['lng'] as num?)?.toDouble();
+      _city = (row['city'] ?? '').toString();
+      _locality = (row['locality'] ?? '').toString();
       final rawAm = row['amenities'];
       if (rawAm is List) {
         _amOrig = rawAm.map((e) => e.toString()).toList();
@@ -98,6 +111,11 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
       final amChanged =
           _am.length != _amOrig.length || !_am.containsAll(_amOrig);
       if (amChanged) data['amenities'] = _am.toList();
+      // लोकेशन तभी भेजो जब मालिक ने नक्शे पर नई चुनी हो
+      if (_newLat != null && _newLng != null) {
+        data['lat'] = _newLat;
+        data['lng'] = _newLng;
+      }
       await Supabase.instance.client
           .from('room_listings')
           .update(data)
@@ -119,6 +137,77 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
       showMsg(context, t('इंटरनेट जाँचकर फिर कोशिश करें',
           'Check your internet and try again'));
     }
+  }
+
+  /// नक्शे वाली स्क्रीन खोलकर पिन की नई जगह चुनो (सेव करने पर ही लागू होती है)
+  Future<void> _pickLocation() async {
+    final curLat = _newLat ?? _lat;
+    final curLng = _newLng ?? _lng;
+    final initial = (curLat != null && curLng != null)
+        ? LocationResult(
+            lat: curLat,
+            lng: curLng,
+            address: '',
+            city: _city,
+            locality: _locality)
+        : null;
+    final r = await Navigator.of(context).push<LocationResult>(
+      MaterialPageRoute<LocationResult>(
+        builder: (_) => LocationPickerScreen(initial: initial),
+      ),
+    );
+    if (r == null || !mounted) return;
+    setState(() {
+      _newLat = r.lat;
+      _newLng = r.lng;
+    });
+  }
+
+  Widget _locationBox() {
+    final changed = _newLat != null && _newLng != null;
+    final has = changed || (_lat != null && _lng != null);
+    final status = changed
+        ? t('नई लोकेशन चुनी गई है। "सेव करें" दबाने पर लागू होगी।',
+            'New location chosen. It applies when you press Save.')
+        : has
+            ? t('लोकेशन सेट है। पिन गलत हो तो नक्शे पर बदलें।',
+                'Location is set. Change it on the map if the pin is wrong.')
+            : t('इस कमरे की लोकेशन सेट नहीं है।',
+                'This room has no location set.');
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t('बिल्डिंग की लोकेशन', 'Building location'),
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.text),
+          ),
+          const SizedBox(height: 4),
+          Text(status,
+              style:
+                  TextStyle(fontSize: 12, height: 1.4, color: AppColors.muted)),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _saving ? null : _pickLocation,
+            icon: const Icon(Icons.edit_location_alt),
+            label: Text(has
+                ? t('नक्शे पर लोकेशन बदलें', 'Change location on map')
+                : t('नक्शे पर लोकेशन चुनें', 'Choose location on map')),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _field(String label, TextEditingController c,
@@ -202,6 +291,7 @@ class _EditRealListingScreenState extends State<EditRealListingScreen> {
                         onChanged: () => setState(() {}),
                       ),
                       const SizedBox(height: 20),
+                      _locationBox(),
                       SizedBox(
                         width: double.infinity,
                         height: 50,
