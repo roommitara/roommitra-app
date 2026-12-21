@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_map/flutter_map.dart'
     show FlutterMap, InteractionOptions, InteractiveFlag, MapOptions, Marker, MarkerLayer, TileLayer;
 import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:url_launcher/url_launcher.dart';
 import 'data.dart';
 import 'home_screen.dart' show RoomMitraLogo;
@@ -113,6 +114,23 @@ class _DetailScreenState extends State<DetailScreen> {
 
   Listing get l => widget.listing;
   late final List<String> _images = galleryOf(widget.listing);
+
+  @override
+  void initState() {
+    super.initState();
+    _recordView();
+  }
+
+  /// मालिक को "कितने लोगों ने देखा" दिखाने के लिए एक गिनती दर्ज करो।
+  /// असली कमरे और लॉगिन वाले यूज़र के लिए ही; सर्वर मालिक के अपने व्यू नहीं गिनता।
+  /// फेल हो जाए तो चुपचाप छोड़ दो, कमरे का पेज इससे नहीं रुकता।
+  Future<void> _recordView() async {
+    if (!_isRealListing(l)) return;
+    try {
+      await Supabase.instance.client
+          .rpc('record_listing_view', params: {'p_listing': l.id});
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
