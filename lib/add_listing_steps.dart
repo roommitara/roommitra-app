@@ -56,12 +56,13 @@ extension _AddListingSteps on _AddListingScreenState {
         _headerCard(
             Icons.bolt,
             t('30 सेकंड में लिस्टिंग', '30-second listing'),
-            t('बस फोटो, किराया और लोकेशन डालें। बाकी सब वैकल्पिक है।',
-                'Just add a photo, the rent and the location. Everything else is optional.')),
+            t('बस फोटो, किराया, लोकेशन और अपना मोबाइल नंबर डालें। बाकी सब वैकल्पिक है।',
+                'Just add a photo, the rent, the location and your mobile number. Everything else is optional.')),
         _photosCard(),
         _rentCard(),
         _locationCard(),
         _facilitiesCard(),
+        _phoneCard(),
         _optionalTile(),
       ],
     );
@@ -462,6 +463,34 @@ extension _AddListingSteps on _AddListingScreenState {
     );
   }
 
+  // ------------------------------------------------------------ मालिक का मोबाइल नंबर (ज़रूरी)
+
+  Widget _phoneCard() {
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _field(t('4. आपका मोबाइल नंबर', '4. Your mobile number'), _phone,
+              hint: t('10 अंकों का नंबर', '10-digit number'),
+              required: true,
+              icon: Icons.phone,
+              keyboard: TextInputType.phone,
+              maxLength: 10,
+              digitsOnly: true,
+              error: _showErrors && !_phoneOk
+                  ? t('सही 10 अंकों का मोबाइल नंबर लिखें',
+                      'Enter a valid 10-digit mobile number')
+                  : null),
+          Text(
+            t('किरायेदार इसी नंबर पर कॉल / WhatsApp करेंगे। ये नंबर सबको नहीं दिखता, सिर्फ कॉल या WhatsApp के बटन से ही संपर्क होता है।',
+                'Tenants will call / WhatsApp this number. It is not shown to everyone, only the call or WhatsApp buttons use it.'),
+            style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ------------------------------------------------------------ बाकी सब (वैकल्पिक)
 
   Widget _optionalTile() {
@@ -497,8 +526,8 @@ extension _AddListingSteps on _AddListingScreenState {
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              t('अपना फोन नंबर यहीं डालें, ताकि किरायेदार आपको कॉल कर सकें',
-                  'Add your phone number here so tenants can call you'),
+              t('नाम, WhatsApp नंबर, पता, पार्किंग आदि',
+                  'Name, WhatsApp number, address, parking, etc.'),
               style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
           ),
@@ -638,29 +667,19 @@ extension _AddListingSteps on _AddListingScreenState {
           maxLines: 4),
 
       // संपर्क (कॉल / WhatsApp)
-      _label(t('संपर्क (कॉल / WhatsApp)', 'Contact (Call / WhatsApp)')),
+      _label(t('नाम / WhatsApp', 'Name / WhatsApp')),
       _field(t('नाम', 'Name'), _name,
           hint: t('जैसे - राजेश शर्मा', 'e.g. Rajesh Sharma'),
           icon: Icons.person,
           maxLength: 40),
-      _field(t('कॉल करने का नंबर', 'Calling number'), _phone,
-          hint: t('10 अंकों का नंबर', '10-digit number'),
-          icon: Icons.phone,
-          keyboard: TextInputType.phone,
-          maxLength: 10,
-          digitsOnly: true),
       _field(t('WhatsApp नंबर', 'WhatsApp number'), _whatsapp,
-          hint: t('10 अंकों का नंबर', '10-digit number'),
+          hint: t('खाली छोड़ें तो ऊपर वाला मोबाइल नंबर चलेगा',
+              'Leave empty to use the mobile number above'),
           icon: Icons.chat,
           keyboard: TextInputType.phone,
           maxLength: 10,
           digitsOnly: true),
-      Text(
-        t('ये नंबर सबको नहीं दिखते। किरायेदार को कॉल या WhatsApp के बटन से ही संपर्क मिलता है।',
-            'These numbers are not shown to everyone. Tenants reach you only through the call or WhatsApp buttons.'),
-        style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.muted),
-      ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 4),
 
       // पूरा पता (सिर्फ मालिक/एडमिन को दिखता है)
       _field(t('पूरा पता', 'Full address'), _address,

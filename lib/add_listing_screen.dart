@@ -130,8 +130,11 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   // ------------------------------------------------------------ जाँच
 
-  /// सिर्फ 3 ज़रूरी चीज़ें: फोटो, किराया, लोकेशन।
-  /// बाकी सब वैकल्पिक है। (सिर्फ इतना: फोन भरा है तो 10 अंक, वरना सर्वर सेव नहीं करता)
+  /// मालिक का मोबाइल नंबर: ठीक 10 अंक, और 6-9 से शुरू (भारतीय मोबाइल)
+  bool get _phoneOk => RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim());
+
+  /// ज़रूरी चीज़ें: फोटो, किराया, लोकेशन और मालिक का मोबाइल नंबर।
+  /// बाकी सब वैकल्पिक है। (WhatsApp भरा है तो 10 अंक, वरना सर्वर सेव नहीं करता)
   String? _validate() {
     if (_photos.length < _minPhotos) {
       return t('कम से कम $_minPhotos फोटो जोड़ें',
@@ -145,14 +148,17 @@ class _AddListingScreenState extends State<AddListingScreen> {
       return t('पहले अपनी बिल्डिंग की लोकेशन सेट करें',
           'Please set your building location first');
     }
-    final p = _phone.text.trim();
+    if (!_phoneOk) {
+      return t('अपना 10 अंकों का मोबाइल नंबर लिखें',
+          'Enter your 10-digit mobile number');
+    }
     final w = _whatsapp.text.trim();
-    if ((p.isNotEmpty && p.length != 10) || (w.isNotEmpty && w.length != 10)) {
+    if (w.isNotEmpty && w.length != 10) {
       try {
         _optCtrl.expand();
       } catch (_) {}
-      return t('नंबर 10 अंकों का लिखें, या खाली छोड़ दें',
-          'Enter a 10-digit number, or leave it empty');
+      return t('WhatsApp नंबर 10 अंकों का लिखें, या खाली छोड़ दें',
+          'Enter a 10-digit WhatsApp number, or leave it empty');
     }
     return null;
   }
@@ -260,6 +266,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
 
   void _resetForm() {
     for (final c in _controllers) {
+      if (identical(c, _phone)) continue; // मोबाइल नंबर अगली लिस्टिंग के लिए रखें
       c.clear();
     }
     setState(() {
