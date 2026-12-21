@@ -6,6 +6,7 @@ import 'location_service.dart';
 import 'nearby_rooms.dart';
 import 'notification_service.dart';
 import 'push_service.dart';
+import 'rooms_map_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -189,6 +190,44 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Icon(Icons.tune,
                   size: 22, color: AppColors.primaryDark),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openRoomsMap() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const RoomsMapScreen()),
+    );
+  }
+
+  /// "नक्शे पर कमरे देखें": सारे कमरे पिन बनकर एक नक्शे पर
+  Widget _mapButton() {
+    return GestureDetector(
+      onTap: _openRoomsMap,
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: AppColors.tint,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.map_outlined, size: 22, color: AppColors.primaryDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                t('नक्शे पर कमरे देखें', 'See rooms on map'),
+                style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryDark),
+              ),
+            ),
+            Icon(Icons.arrow_forward,
+                size: 18, color: AppColors.primaryDark),
           ],
         ),
       ),
@@ -989,6 +1028,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _searchBar(),
+                              const SizedBox(height: 12),
+                              _mapButton(),
                               const SizedBox(height: 18),
                               _categoryTiles(),
                               const SizedBox(height: 18),
