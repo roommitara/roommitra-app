@@ -78,6 +78,10 @@ class MyRealListingsStore extends ChangeNotifier {
   /// listing id -> expires_at (कब तक सक्रिय; auto-expire के लिए)
   Map<String, DateTime> expiresAt = <String, DateTime>{};
 
+  /// listing id -> कितने अलग-अलग लोगों ने देखा (कुल / पिछले 7 दिन)
+  Map<String, int> viewers = <String, int>{};
+  Map<String, int> viewers7d = <String, int>{};
+
   Future<void> load() async {
     if (loading) return;
     final user = Supabase.instance.client.auth.currentUser;
@@ -86,6 +90,8 @@ class MyRealListingsStore extends ChangeNotifier {
       _uid = user?.id;
       items = <Listing>[];
       expiresAt = <String, DateTime>{};
+      viewers = <String, int>{};
+      viewers7d = <String, int>{};
       loaded = false;
     }
     loading = true;
@@ -115,6 +121,20 @@ class MyRealListingsStore extends ChangeNotifier {
         }
         items = list;
         expiresAt = exp;
+        // कितने लोगों ने कमरे देखे (सिर्फ गिनती)। यह फेल हो तो लिस्टिंग फिर भी दिखें।
+        try {
+          final vr =
+              await Supabase.instance.client.rpc('get_my_listing_views');
+          final vm = <String, int>{};
+          final v7 = <String, int>{};
+          for (final r in (vr as List)) {
+            final m = Map<String, dynamic>.from(r as Map);
+            vm['${m['listing_id']}'] = (m['viewers'] as num?)?.toInt() ?? 0;
+            v7['${m['listing_id']}'] = (m['viewers_7d'] as num?)?.toInt() ?? 0;
+          }
+          viewers = vm;
+          viewers7d = v7;
+        } catch (_) {}
         loaded = true;
       }
     } catch (e) {
@@ -539,6 +559,44 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             : '${t('हट नहीं सकी', 'Could not delete')}: $err');
   }
 
+  /// कितने लोगों ने कमरा देखा (सिर्फ गिनती; देखने वालों के नाम मालिक को नहीं दिखते)
+  Widget _viewsRow(Listing l) {
+    final n = myRealListings.viewers[l.id] ?? 0;
+    final w = myRealListings.viewers7d[l.id] ?? 0;
+    final String text;
+    if (n == 0) {
+      text = t('अभी तक किसी ने नहीं देखा', 'Not viewed by anyone yet');
+    } else {
+      final total = n == 1
+          ? t('1 व्यक्ति ने देखा', '1 person viewed')
+          : t('$n लोगों ने देखा', '$n people viewed');
+      text = w > 0 ? '$total  •  ${t('इस हफ्ते $w', '$w this week')}' : total;
+    }
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.tintLight,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.visibility_outlined, size: 18, color: AppColors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _realCard(Listing l) {
     final busy = _busyId == l.id;
     final life = _life(l);
@@ -664,6 +722,10 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
               ),
             ],
           ),
+          if (l.status == 'approved' || l.status == 'rented') ...[
+            const SizedBox(height: 10),
+            _viewsRow(l),
+          ],
           if (note.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
