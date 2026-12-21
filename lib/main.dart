@@ -5,6 +5,7 @@ import 'data.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'otp_service.dart';
+import 'push_service.dart' show rootNavigatorKey;
 import 'strings.dart';
 import 'theme.dart';
 
@@ -80,6 +81,7 @@ class _RoomMitraAppState extends State<RoomMitraApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'RoomMitra',
+      navigatorKey: rootNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const SplashScreen(),

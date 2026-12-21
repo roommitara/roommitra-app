@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'alert_service.dart';
 import 'data.dart';
 import 'detail_screen.dart';
 import 'filter_screen.dart';
+import 'my_alerts_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -115,6 +117,59 @@ class _SearchScreenState extends State<SearchScreen> {
         builder: (_) => DetailScreen(listing: l),
       ),
     );
+  }
+
+  /// "अलर्ट लगाओ": अभी के फ़िल्टर (शहर, इलाका, ज़्यादा से ज़्यादा किराया, श्रेणी) सेव करो;
+  /// नया कमरा मंज़ूर होकर लाइव होते ही नोटिफिकेशन आएगा।
+  Future<void> _createAlert() async {
+    final area = _filters.locality.trim();
+    final res = await AlertService.create(
+      city: appState.city,
+      area: area.isEmpty ? null : area,
+      maxRent: _filters.maxPrice < 25000 ? _filters.maxPrice : null,
+      roomType: _filters.kind,
+    );
+    if (!mounted) return;
+    switch (res) {
+      case AlertResult.created:
+        final m = ScaffoldMessenger.of(context);
+        m.hideCurrentSnackBar();
+        m.showSnackBar(SnackBar(
+          content: Text(t(
+              'अलर्ट लग गया! नया कमरा आते ही आपको नोटिफिकेशन मिलेगा।',
+              'Alert set! You will get a notification as soon as a new room arrives.')),
+          action: SnackBarAction(
+            label: t('मेरे अलर्ट', 'My alerts'),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const MyAlertsScreen()),
+              );
+            },
+          ),
+        ));
+        break;
+      case AlertResult.duplicate:
+        showMsg(context,
+            t('यह अलर्ट पहले से लगा हुआ है', 'This alert is already set'));
+        break;
+      case AlertResult.limit:
+        showMsg(
+            context,
+            t('ज़्यादा से ज़्यादा 10 अलर्ट लग सकते हैं। "मेरे अलर्ट" से कोई पुराना हटाएँ।',
+                'You can set up to 10 alerts. Remove an old one in "My alerts".'));
+        break;
+      case AlertResult.notSignedIn:
+        showMsg(context,
+            t('अलर्ट लगाने के लिए पहले लॉगिन करें', 'Please log in to set an alert'));
+        break;
+      case AlertResult.failed:
+        showMsg(
+            context,
+            t('अलर्ट नहीं लग सका। इंटरनेट जाँचकर फिर कोशिश करें।',
+                'Could not set the alert. Check your internet and try again.'));
+        break;
+    }
   }
 
   void _resetAll() {
@@ -318,6 +373,12 @@ class _SearchScreenState extends State<SearchScreen> {
               t('मैप वाला हिस्सा बाद में जुड़ेगा',
                   'Map view will be added later')),
           child: _pill(Icons.map_outlined, t('मैप पर देखें', 'View on map')),
+        ),
+        GestureDetector(
+          onTap: _createAlert,
+          child: _pill(Icons.notifications_active_outlined,
+              t('अलर्ट लगाओ', 'Set alert'),
+              active: _filters.activeCount > 0),
         ),
       ],
     );
@@ -714,6 +775,27 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: _createAlert,
+              icon: const Icon(Icons.notifications_active_outlined, size: 22),
+              label: Text(
+                t('अलर्ट लगाओ (नया कमरा आते ही बताओ)',
+                    'Set Alert (notify me of new rooms)'),
+                textAlign: TextAlign.center,
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryDark,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                    fontSize: 15.5, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: 260,
             height: 54,
