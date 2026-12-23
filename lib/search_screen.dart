@@ -41,6 +41,23 @@ class _SearchScreenState extends State<SearchScreen> {
     _TypeChip('3BHK+', Icons.home_outlined),
   ];
 
+  /// ऊपर के चिप (PG, 1RK, 1BHK...) और असली कमरे के room_type (pg_bed, 1bhk, 3bhk_plus...)
+  /// का मेल। पहले दोनों की वैल्यू अलग थीं, इसलिए किसी चिप को दबाने पर असली कमरे गायब हो जाते थे।
+  static const Map<String, List<String>> _typeCodes = {
+    'PG': ['pg_bed', 'pg'],
+    '1RK': ['1rk'],
+    '1BHK': ['1bhk'],
+    '2BHK': ['2bhk'],
+    '3BHK+': ['3bhk_plus', '3bhk+'],
+  };
+
+  bool _typeMatches(String listingType) {
+    if (_type == 'सभी') return true;
+    final lt = listingType.toLowerCase();
+    if (lt == _type.toLowerCase()) return true;
+    return (_typeCodes[_type] ?? const <String>[]).contains(lt);
+  }
+
   List<String> get _sortLabels => [
         t('किराया (कम से ज्यादा)', 'Rent (low to high)'),
         t('किराया (ज्यादा से कम)', 'Rent (high to low)'),
@@ -79,7 +96,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final list = listingsStore.items.where((l) {
       if (l.status != 'approved' || !l.isAvailable) return false;
       if (l.city != appState.city) return false;
-      if (_type != 'सभी' && l.type != _type) return false;
+      if (!_typeMatches(l.type)) return false;
       if (!f.matches(l)) return false;
       if (q.isNotEmpty) {
         final hay = '${l.title} ${l.area} ${l.desc}'.toLowerCase();
@@ -127,7 +144,8 @@ class _SearchScreenState extends State<SearchScreen> {
       city: appState.city,
       area: area.isEmpty ? null : area,
       maxRent: _filters.maxPrice < 25000 ? _filters.maxPrice : null,
-      roomType: _filters.kind,
+      roomType: _filters.kind ??
+          (_type == 'सभी' ? null : _typeCodes[_type]?.first),
     );
     if (!mounted) return;
     switch (res) {
