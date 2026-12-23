@@ -1,0 +1,304 @@
+name: Build AAB (Play Store)
+# Play Store ke liye signed App Bundle (.aab) banata hai. Sirf haath se chalta hai (Actions -> Build AAB -> Run workflow).
+# Purana "Build APK" workflow ko bilkul nahi chheda gaya.
+#
+# Ek baar 4 GitHub secrets chahiye (Settings -> Secrets and variables -> Actions):
+#   UPLOAD_KEYSTORE_B64     upload keystore (.jks) ka base64
+#   UPLOAD_STORE_PASSWORD   keystore ka password
+#   UPLOAD_KEY_ALIAS        key ka alias
+#   UPLOAD_KEY_PASSWORD     key ka password
+# Secrets na ho to build turant ruk jata hai (debug key se bana AAB Play Store nahi leta).
+# Sirf build check karna ho to "test_key" chalu karo: tab ek kachchi test key banti hai aur file ka naam
+# "TESTKEY-DO-NOT-UPLOAD" hota hai. Us file ko Play Console me kabhi upload mat karna.
+on:
+  workflow_dispatch:
+    inputs:
+      test_key:
+        description: "Sirf build check karne ke liye: kachchi TEST key se banao (Play Console me upload mat karna)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build-aab:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check upload key secrets (fail fast)
+        id: sign
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          STORE_PW: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          TEST_KEY: ${{ inputs.test_key }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$STORE_PW" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PW" ]; then
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "Upload key secrets found: building a release-signed bundle."
+          elif [ "$TEST_KEY" = "true" ]; then
+            echo "mode=test" >> "$GITHUB_OUTPUT"
+            echo "::warning::TEST KEY build. This AAB is only for checking the build. Never upload it to Play Console."
+          else
+            echo "::error::Upload key secrets are missing (UPLOAD_KEYSTORE_B64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD). Add them in Settings > Secrets and variables > Actions, or run with test_key to only check the build."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Version pinned: the last green build (25 Oct) used 3.47.8. With unpinned "stable" the
+          # runner picked 3.50.3 and Android lint crashed (List.removeLast needs Java 21, we use 17).
+          flutter-version: '3.47.8'
+
+      - name: Create Android project
+        run: flutter create --platforms=android --project-name roommitra_app --org com.roommitra out
+
+      - name: Add Android permissions
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application#' out/android/app/src/main/AndroidManifest.xml
+          grep -n "uses-permission" out/android/app/src/main/AndroidManifest.xml
+
+      - name: Add Google login deep link
+        run: |
+          python3 - << 'PYEOF'
+          p = 'out/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          link = '<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="roommitra" android:host="login-callback"/></intent-filter>'
+          if 'login-callback' not in s:
+              s = s.replace('</activity>', link + '</activity>', 1)
+          open(p, 'w').write(s)
+          PYEOF
+          grep -c "login-callback" out/android/app/src/main/AndroidManifest.xml
+
+      - name: Add R8 keep rules
+        run: |
+          cat > out/android/app/proguard-rules.pro << 'EOF'
+          -keep class kotlin.Unit { *; }
+          -keep class kotlin.Result { *; }
+          -keep class kotlin.Result$Failure { *; }
+          -keep class kotlin.coroutines.Continuation { *; }
+          -keep class kotlin.coroutines.intrinsics.CoroutineSingletons { *; }
+          -keep class kotlin.coroutines.intrinsics.IntrinsicsKt { *; }
+          -keep class io.flutter.plugins.sharedpreferences.** { *; }
+          EOF
+          cat out/android/app/proguard-rules.pro
+
+      - name: Set app icon
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          ICON=app_icon.png
+          if [ -f "app_icon-1.png" ]; then ICON=app_icon-1.png; fi
+          echo "Using icon file: $ICON"
+          RES=out/android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}
+            s=${pair##*:}
+            mkdir -p $RES/mipmap-$d
+            if command -v magick >/dev/null 2>&1; then
+              magick "$ICON" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            else
+              convert "$ICON" -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            fi
+          done
+          ls -l $RES/mipmap-*/ic_launcher.png
+
+      - name: Add Firebase (push notifications)
+        run: |
+          if [ ! -f google-services.json ]; then echo "No google-services.json, skipping"; exit 0; fi
+          cp google-services.json out/android/app/google-services.json
+          RES=out/android/app/src/main/res
+          mkdir -p $RES/drawable $RES/values
+          # छोटा सफ़ेद घर वाला नोटिफिकेशन आइकन (Android सिर्फ सफ़ेद आकार दिखाता है)
+          convert -size 96x96 xc:none -fill white -draw "polygon 48,10 86,46 76,46 76,84 20,84 20,46 10,46" $RES/drawable/ic_stat_notify.png
+          cat > $RES/values/colors_notify.xml << 'EOF2'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="notify_color">#007BA7</color></resources>
+          EOF2
+          python3 - << 'PYEOF'
+          import re, os
+          man = 'out/android/app/src/main/AndroidManifest.xml'
+          s = open(man).read()
+          meta = '<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notify"/><meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notify_color"/>'
+          if 'default_notification_icon' not in s:
+              s = s.replace('</application>', meta + '</application>', 1)
+          open(man, 'w').write(s)
+          plug = '4.4.2'
+          for name in ['settings.gradle.kts', 'settings.gradle']:
+              p = 'out/android/' + name
+              if not os.path.exists(p): continue
+              t = open(p).read()
+              if 'google-services' in t: break
+              if name.endswith('.kts'):
+                  t = re.sub(r'(plugins\s*\{)', r'\1\n    id("com.google.gms.google-services") version "%s" apply false' % plug, t, count=1)
+              else:
+                  t = re.sub(r'(plugins\s*\{)', r"\1\n    id 'com.google.gms.google-services' version '%s' apply false" % plug, t, count=1)
+              open(p, 'w').write(t)
+              break
+          for name in ['build.gradle.kts', 'build.gradle']:
+              p = 'out/android/app/' + name
+              if not os.path.exists(p): continue
+              t = open(p).read()
+              if 'google-services' in t: break
+              if name.endswith('.kts'):
+                  t = re.sub(r'(plugins\s*\{)', r'\1\n    id("com.google.gms.google-services")', t, count=1)
+              else:
+                  t = re.sub(r'(plugins\s*\{)', r"\1\n    id 'com.google.gms.google-services'", t, count=1)
+              open(p, 'w').write(t)
+              break
+          PYEOF
+          grep -n "google" out/android/settings.gradle* out/android/app/build.gradle*
+
+      - name: Add Google Maps key
+        env:
+          MAPS_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: |
+          if [ -z "$MAPS_KEY" ]; then echo "No MAPS_API_KEY secret: map will be blank"; exit 0; fi
+          python3 - << 'PYEOF'
+          import os
+          p = 'out/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          m = '<meta-data android:name="com.google.android.geo.API_KEY" android:value="%s"/>' % os.environ['MAPS_KEY']
+          if 'geo.API_KEY' not in s:
+              s = s.replace('</application>', m + '</application>', 1)
+          open(p, 'w').write(s)
+          PYEOF
+          grep -c "geo.API_KEY" out/android/app/src/main/AndroidManifest.xml
+
+      - name: Copy app files
+        run: |
+          rm -rf out/lib
+          cp -r lib out/lib
+          cp pubspec.yaml out/pubspec.yaml
+          mkdir -p out/assets
+          for f in *.png *.jpg; do cp "$f" out/assets/; done
+          for f in guide_*.mp4; do [ -f "$f" ] && cp "$f" out/assets/ || true; done
+          [ -f intro.mp4 ] && cp intro.mp4 out/assets/ || true
+          cp file_00000000b18c8208822c12bae77db15e.png out/assets/splash.png
+          cp app_logo_green.png out/assets/logo.png
+
+      - name: Make sure minSdk is at least 24 (3D map needs it)
+        run: |
+          python3 - << 'PYEOF'
+          import re, os
+          for name in ['build.gradle.kts', 'build.gradle']:
+              p = 'out/android/app/' + name
+              if not os.path.exists(p): continue
+              t = open(p).read()
+              if name.endswith('.kts'):
+                  n = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = maxOf(24, flutter.minSdkVersion)', t)
+              else:
+                  n = re.sub(r'minSdk(Version)?(\s*=\s*|\s+)flutter\.minSdkVersion', 'minSdkVersion Math.max(24, flutter.minSdkVersion)', t)
+              if n != t:
+                  open(p, 'w').write(n)
+                  print('minSdk raised in', p)
+              else:
+                  print('minSdk line unchanged in', p)
+              break
+          PYEOF
+          grep -n "minSdk" out/android/app/build.gradle* || true
+
+      - name: Prepare upload keystore
+        env:
+          KS_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          MODE: ${{ steps.sign.outputs.mode }}
+        run: |
+          if [ "$MODE" = "release" ]; then
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -storetype JKS \
+              -storepass testpass123 -keypass testpass123 -alias testkey \
+              -keyalg RSA -keysize 2048 -validity 365 -dname "CN=RoomMitra TEST KEY, O=Test"
+          fi
+          test -s "$RUNNER_TEMP/upload.jks" && echo "Keystore file ready"
+
+      - name: Sign the release build with the upload key
+        run: |
+          python3 - << 'PYEOF'
+          import os, sys
+          kts = 'out/android/app/build.gradle.kts'
+          groovy = 'out/android/app/build.gradle'
+          if os.path.exists(kts):
+              p = kts
+              s = open(p).read()
+              old = 'signingConfig = signingConfigs.getByName("debug")'
+              cfg = (
+                  '    signingConfigs {\n'
+                  '        create("upload") {\n'
+                  '            storeFile = file(System.getenv("UPLOAD_STORE_FILE"))\n'
+                  '            storePassword = System.getenv("UPLOAD_STORE_PASSWORD")\n'
+                  '            keyAlias = System.getenv("UPLOAD_KEY_ALIAS")\n'
+                  '            keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")\n'
+                  '        }\n'
+                  '    }\n\n'
+              )
+              new = 'signingConfig = signingConfigs.getByName("upload")'
+          elif os.path.exists(groovy):
+              p = groovy
+              s = open(p).read()
+              old = 'signingConfig signingConfigs.debug'
+              cfg = (
+                  '    signingConfigs {\n'
+                  '        upload {\n'
+                  '            storeFile file(System.getenv("UPLOAD_STORE_FILE"))\n'
+                  '            storePassword System.getenv("UPLOAD_STORE_PASSWORD")\n'
+                  '            keyAlias System.getenv("UPLOAD_KEY_ALIAS")\n'
+                  '            keyPassword System.getenv("UPLOAD_KEY_PASSWORD")\n'
+                  '        }\n'
+                  '    }\n\n'
+              )
+              new = 'signingConfig signingConfigs.upload'
+          else:
+              sys.exit('::error::No app/build.gradle(.kts) found')
+          if s.count(old) != 1 or s.count('    buildTypes {') != 1:
+              print(s)
+              sys.exit('::error::Unexpected build.gradle layout, refusing to build with the debug key')
+          s = s.replace(old, new).replace('    buildTypes {', cfg + '    buildTypes {', 1)
+          open(p, 'w').write(s)
+          print('Release signing patched in', p)
+          PYEOF
+          grep -n -B2 -A12 "signingConfigs" out/android/app/build.gradle* | sed -e 's/Password.*/Password .../'
+
+      - name: Show SDK levels used by this Flutter version
+        run: |
+          ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          grep -rhn "targetSdkVersion\|minSdkVersion\|compileSdkVersion" "$ROOT/packages/flutter_tools/gradle/src/main" --include=*.kt --include=*.groovy --include=*.gradle 2>/dev/null | head -10 || true
+          grep -n "minSdk\|targetSdk\|compileSdk" out/android/app/build.gradle* || true
+
+      - name: Build AAB
+        working-directory: out
+        env:
+          MODE: ${{ steps.sign.outputs.mode }}
+          UPLOAD_STORE_FILE: ${{ runner.temp }}/upload.jks
+          UPLOAD_STORE_PASSWORD: ${{ steps.sign.outputs.mode == 'release' && secrets.UPLOAD_STORE_PASSWORD || 'testpass123' }}
+          UPLOAD_KEY_ALIAS: ${{ steps.sign.outputs.mode == 'release' && secrets.UPLOAD_KEY_ALIAS || 'testkey' }}
+          UPLOAD_KEY_PASSWORD: ${{ steps.sign.outputs.mode == 'release' && secrets.UPLOAD_KEY_PASSWORD || 'testpass123' }}
+        run: |
+          flutter pub get
+          # versionCode har run par badhta hai (Play Store ko har upload par bada number chahiye)
+          flutter build appbundle --release --build-number=${{ github.run_number }}
+
+      - name: Check who signed the bundle
+        run: |
+          AAB=out/build/app/outputs/bundle/release/app-release.aab
+          ls -l "$AAB"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/cert.txt" 2>&1 || true
+          grep -E "Owner:|Valid from|SHA256:" "$RUNNER_TEMP/cert.txt" || echo "::warning::Could not read the signer certificate from the bundle (check manually)"
+          if grep -qi "Android Debug" "$RUNNER_TEMP/cert.txt"; then
+            echo "::error::The bundle is signed with the Android DEBUG key. Play Store will reject it."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.sign.outputs.mode == 'release' && 'RoomMitra-AAB' || 'RoomMitra-AAB-TESTKEY-DO-NOT-UPLOAD' }}
+          path: out/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
