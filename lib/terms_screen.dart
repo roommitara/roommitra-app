@@ -28,8 +28,8 @@ const List<_Sec> _terms = [
   _Sec(
     'यूज़र रजिस्ट्रेशन',
     'User Registration',
-    '• यूज़र को सही जानकारी देनी होगी।\n• खाते की सुरक्षा के लिए मोबाइल OTP वेरिफिकेशन का इस्तेमाल किया जा सकता है।\n• नकली खाते बनाना या दूसरे यूज़र की पहचान का गलत इस्तेमाल करना मना है।',
-    '• Users must provide accurate information.\n• Mobile OTP verification may be used for account security.\n• Creating fake accounts or misusing another user\'s identity is prohibited.',
+    '• यूज़र को सही जानकारी देनी होगी।\n• लॉगिन सिर्फ आपके Google खाते से होता है।\n• नकली खाते बनाना या दूसरे यूज़र की पहचान का गलत इस्तेमाल करना मना है।',
+    '• Users must provide accurate information.\n• Sign-in is done only with your Google account.\n• Creating fake accounts or misusing another user\'s identity is prohibited.',
   ),
   _Sec(
     'प्रॉपर्टी लिस्टिंग',
@@ -58,8 +58,8 @@ const List<_Sec> _terms = [
   _Sec(
     'खाता हटाना',
     'Account Deletion',
-    'यूज़र अपना खाता हटाने का अनुरोध कर सकते हैं। लागू कानूनी ज़रूरतों के अनुसार कुछ रिकॉर्ड सीमित समय तक रखे जा सकते हैं।',
-    'Users can request deletion of their account. As per applicable legal requirements, some records may be retained for a limited time.',
+    'आप ऐप में Profile → \"खाता हटाएँ\" से अपना खाता और डेटा खुद हमेशा के लिए हटा सकते हैं। इससे आपकी प्रोफ़ाइल, लिस्टिंग, फोटो, पसंदीदा, अलर्ट और नोटिफिकेशन हट जाते हैं। आप roommitara@gmail.com पर लिखकर भी अनुरोध कर सकते हैं। आपकी की हुई रिपोर्ट आपके नाम के बिना रखी जा सकती हैं, और लागू कानूनी ज़रूरतों के अनुसार कुछ रिकॉर्ड सीमित समय तक रखे जा सकते हैं।',
+    'You can delete your account and data yourself, permanently, from Profile → \"Delete account\" in the app. This removes your profile, listings, photos, favourites, alerts and notifications. You can also write to roommitara@gmail.com. Reports you made may be kept without your name, and as per applicable legal requirements some records may be retained for a limited time.',
   ),
   _Sec(
     'शर्तों में बदलाव',
@@ -79,8 +79,8 @@ const List<_Sec> _privacy = [
   _Sec(
     'हम कौन सी जानकारी लेते हैं',
     'What information we collect',
-    'आपका नाम, मोबाइल नंबर, ईमेल, शहर, लिस्टिंग की जानकारी और फोटो, आपके पसंदीदा कमरे और आपकी की हुई रिपोर्ट। मकान मालिक अपना पूरा पता भी देते हैं।',
-    'Your name, mobile number, email, city, listing details and photos, your favorite rooms and the reports you make. Owners also provide their full address.',
+    'आपका नाम, ईमेल और प्रोफ़ाइल फोटो (Google लॉगिन से), मोबाइल नंबर, शहर, लिस्टिंग की जानकारी और फोटो, आपके पसंदीदा कमरे, रूम अलर्ट, आपने कौन सी लिस्टिंग खोली और आपकी की हुई रिपोर्ट। मकान मालिक अपना पूरा पता भी देते हैं। नोटिफिकेशन के लिए फ़ोन का टोकन और चुना हुआ शहर, और अगर आप अनुमति दें तो लोकेशन (कमरे तक की दूरी दिखाने और नक्शे पर पिन लगाने के लिए)।',
+    'Your name, email and profile photo (from Google sign-in), mobile number, city, listing details and photos, your favourite rooms, room alerts, which listings you open and the reports you make. Owners also provide their full address. For notifications: your phone\'s notification token and chosen city, and, if you allow it, your location (to show distance to rooms and to place the map pin).',
   ),
   _Sec(
     'जानकारी का इस्तेमाल',
@@ -97,8 +97,8 @@ const List<_Sec> _privacy = [
   _Sec(
     'जानकारी साझा करना',
     'Sharing information',
-    'हम आपकी जानकारी बेचते नहीं हैं। सिर्फ ऐप चलाने के लिए ज़रूरी सेवाओं (जैसे डेटा सेव करने वाली सर्विस) के साथ वह रखी जाती है, या कानून के तहत माँगे जाने पर दी जा सकती है।',
-    'We do not sell your information. It is kept only with services needed to run the app (such as the data storage service), or may be given when required by law.',
+    'हम आपकी जानकारी बेचते नहीं हैं और ऐप में कोई विज्ञापन नहीं है। ऐप चलाने के लिए ये सेवाएँ इस्तेमाल होती हैं: Supabase (डेटा, लॉगिन, फोटो स्टोरेज), Google (लॉगिन, नोटिफिकेशन, पता खोज) और नक्शे की सेवाएँ (OpenStreetMap, OpenFreeMap, Esri)। कानून के तहत माँगे जाने पर जानकारी दी जा सकती है।',
+    'We do not sell your information and the app has no ads. These services are used to run the app: Supabase (data, login, photo storage), Google (sign-in, notifications, address search) and map services (OpenStreetMap, OpenFreeMap, Esri). Information may be given when required by law.',
   ),
   _Sec(
     'फोटो',
@@ -109,8 +109,8 @@ const List<_Sec> _privacy = [
   _Sec(
     'आपका अधिकार',
     'Your rights',
-    'आप अपनी लिस्टिंग कभी भी बदल या हटा सकते हैं। अपना खाता और उससे जुड़ी जानकारी हटवाने के लिए सहायता और सपोर्ट के ज़रिए हमसे संपर्क करें।',
-    'You can edit or delete your listing at any time. To delete your account and related information, contact us through Help & Support.',
+    'आप अपनी लिस्टिंग कभी भी बदल या हटा सकते हैं। अपना खाता और उससे जुड़ी जानकारी Profile में \"खाता हटाएँ\" से खुद हटा सकते हैं। कोई और सवाल हो तो सहायता और सपोर्ट के ज़रिए संपर्क करें।',
+    'You can edit or delete your listing at any time. You can delete your account and related information yourself from \"Delete account\" in Profile. For any other question, contact us through Help & Support.',
   ),
   _Sec(
     'बच्चे',

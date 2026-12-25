@@ -97,6 +97,8 @@ Ye jawab code aur database dekh kar bane hain (23 Dec 2026). Form bharte waqt Pl
 
 ## 5. Khata hatane ka request aaye to kya karein (roz ka runbook)
 
+User ab app ke andar se khud bhi khata hata sakta hai (Profile -> Delete account). Ye runbook sirf email wale requests ke liye (ya admin khata hatana ho tab) hai.
+
 Request `roommitara@gmail.com` par aayegi (subject: *Delete my RoomMitra account*).
 
 1. Dekho ki mail usi Google email se aayi hai jo app mein login hai. Alag email se aaye to pehle reply karke confirm karo.
@@ -108,7 +110,7 @@ Request `roommitara@gmail.com` par aayegi (subject: *Delete my RoomMitra account
 
 ## 6. Abhi ki kamiyaan (Play Store se pehle theek karni chahiye)
 
-1. **App ke andar "Delete account" button nahi hai.** Play ka rule hai ki account banane wale app mein app ke andar delete karne ka raasta bhi ho, aur web link bhi. ([Google ka rule](https://support.google.com/googleplay/android-developer/answer/13327111)) Abhi sirf email wala raasta hai. Asli button banane ke liye ek naya server function aur app mein Profile mein button chahiye.
-2. **App ke andar ki Terms mein purani baat likhi hai**: "mobile OTP verification may be used". OTP hat chuka hai. Andar ki privacy policy mein location, push token, alerts aur third-party sevaon ka zikr bhi nahi hai. Web wali policy sahi hai, andar wali ko usi ke hisaab se karna chahiye.
+1. **Ho gaya**: app mein Profile -> **Delete account / खाता हटाएँ** button hai (server function `delete-my-account`, folder `supabase/functions/delete-my-account`). Ye account, listings, photos, favourites, alerts sab hata deta hai. Admin khata isse nahi hatta (galti se admin lock na ho), admin ko hatana ho to Supabase dashboard se karo (step 5).
+2. **Ho gaya**: app ke andar ki Terms/Privacy ka text sahi kiya (OTP wali line hati, location, push, alerts aur third-party sevaon ka zikr joda).
 3. App ka launcher naam: build mein project name `roommitra_app` se banta hai. Phone pe dekho ki icon ke neeche kya naam dikhta hai. Agar `roommitra_app` dikhe to Play Store ke liye "RoomMitra" karna chahiye.
 4. Target API level: Play naye apps par minimum target API level lagata hai. Build workflow ke log mein "Show SDK levels" step dikhayega ki Flutter kaun sa level use kar raha hai. Play Console upload par bhi check karega.
