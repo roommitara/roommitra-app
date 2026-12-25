@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin_review_screen.dart';
 import 'data.dart';
+import 'delete_account.dart';
 import 'help_screen.dart';
 import 'home_screen.dart' show RoomMitraLogo;
 import 'invite_screen.dart';
@@ -807,6 +808,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       for (var i = 0; i < items.length; i++)
                         _menuRow(items[i], last: i == items.length - 1),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () => confirmAndDeleteAccount(context),
+                    icon: Icon(Icons.delete_forever,
+                        size: 20, color: AppColors.danger),
+                    label: Text(
+                      t('खाता हटाएँ', 'Delete account'),
+                      style: TextStyle(
+                          color: AppColors.danger,
+                          fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
                 const SizedBox(height: _kGap),
