@@ -76,28 +76,6 @@ class _Room3DScreenState extends State<Room3DScreen> {
     );
   }
 
-  /// बीच में टिका लाल पिन: नोक नक्शे के ठीक बीच (कमरे की जगह) पर रहती है
-  Widget _pin() {
-    return IgnorePointer(
-      child: Center(
-        child: Transform.translate(
-          offset: const Offset(0, -26),
-          child: Icon(
-            Icons.location_on,
-            size: 58,
-            color: Colors.red,
-            shadows: const [
-              Shadow(
-                  color: Color(0x66000000),
-                  blurRadius: 8,
-                  offset: Offset(0, 3)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _bottomCard() {
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -180,9 +158,9 @@ class _Room3DScreenState extends State<Room3DScreen> {
                     satellite: _satellite,
                     controller: _ctrl,
                     onCamera: (c, z) {},
+                    pinAt: widget.point,
                   ),
                 ),
-                _pin(),
                 Positioned(left: 10, top: 10, child: _modeChips()),
                 Positioned(
                   right: 10,
