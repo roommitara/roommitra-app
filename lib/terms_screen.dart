@@ -58,8 +58,8 @@ const List<_Sec> _terms = [
   _Sec(
     'खाता हटाना',
     'Account Deletion',
-    'आप ऐप में Profile → \"खाता हटाएँ\" से अपना खाता और डेटा खुद हमेशा के लिए हटा सकते हैं। इससे आपकी प्रोफ़ाइल, लिस्टिंग, फोटो, पसंदीदा, अलर्ट और नोटिफिकेशन हट जाते हैं। आप roommitara@gmail.com पर लिखकर भी अनुरोध कर सकते हैं। आपकी की हुई रिपोर्ट आपके नाम के बिना रखी जा सकती हैं, और लागू कानूनी ज़रूरतों के अनुसार कुछ रिकॉर्ड सीमित समय तक रखे जा सकते हैं।',
-    'You can delete your account and data yourself, permanently, from Profile → \"Delete account\" in the app. This removes your profile, listings, photos, favourites, alerts and notifications. You can also write to roommitara@gmail.com. Reports you made may be kept without your name, and as per applicable legal requirements some records may be retained for a limited time.',
+    'आप ऐप में Profile → \"खाता हटाएँ\" से अपना खाता और डेटा खुद हमेशा के लिए हटा सकते हैं। इससे आपकी प्रोफ़ाइल, लिस्टिंग, रूममेट प्रोफ़ाइल, फोटो, पसंदीदा, अलर्ट और नोटिफिकेशन हट जाते हैं। आप roommitara@gmail.com पर लिखकर भी अनुरोध कर सकते हैं। आपकी की हुई रिपोर्ट आपके नाम के बिना रखी जा सकती हैं, और लागू कानूनी ज़रूरतों के अनुसार कुछ रिकॉर्ड सीमित समय तक रखे जा सकते हैं।',
+    'You can delete your account and data yourself, permanently, from Profile → \"Delete account\" in the app. This removes your profile, listings, roommate profile, photos, favourites, alerts and notifications. You can also write to roommitara@gmail.com. Reports you made may be kept without your name, and as per applicable legal requirements some records may be retained for a limited time.',
   ),
   _Sec(
     'शर्तों में बदलाव',
@@ -79,8 +79,8 @@ const List<_Sec> _privacy = [
   _Sec(
     'हम कौन सी जानकारी लेते हैं',
     'What information we collect',
-    'आपका नाम, ईमेल और प्रोफ़ाइल फोटो (Google लॉगिन से), मोबाइल नंबर, शहर, लिस्टिंग की जानकारी और फोटो, आपके पसंदीदा कमरे, रूम अलर्ट, आपने कौन सी लिस्टिंग खोली और आपकी की हुई रिपोर्ट। मकान मालिक अपना पूरा पता भी देते हैं। नोटिफिकेशन के लिए फ़ोन का टोकन और चुना हुआ शहर, और अगर आप अनुमति दें तो लोकेशन (कमरे तक की दूरी दिखाने और नक्शे पर पिन लगाने के लिए)।',
-    'Your name, email and profile photo (from Google sign-in), mobile number, city, listing details and photos, your favourite rooms, room alerts, which listings you open and the reports you make. Owners also provide their full address. For notifications: your phone\'s notification token and chosen city, and, if you allow it, your location (to show distance to rooms and to place the map pin).',
+    'आपका नाम, ईमेल और प्रोफ़ाइल फोटो (Google लॉगिन से), मोबाइल नंबर, शहर, लिस्टिंग की जानकारी और फोटो, आपके पसंदीदा कमरे, रूम अलर्ट, आपने कौन सी लिस्टिंग खोली और आपकी की हुई रिपोर्ट। अगर आप "रूममेट खोजें" में प्रोफ़ाइल बनाएँ तो नाम, उम्र, जेंडर, काम, पसंदीदा जगह, बजट, आदतें, विवरण, वैकल्पिक फोटो और संपर्क नंबर (सिर्फ लॉगिन किए लोगों को दिखते हैं)। मकान मालिक अपना पूरा पता भी देते हैं। नोटिफिकेशन के लिए फ़ोन का टोकन और चुना हुआ शहर, और अगर आप अनुमति दें तो लोकेशन (कमरे तक की दूरी दिखाने और नक्शे पर पिन लगाने के लिए)।',
+    'Your name, email and profile photo (from Google sign-in), mobile number, city, listing details and photos, your favourite rooms, room alerts, which listings you open and the reports you make. If you create a "Find a Roommate" profile: name, age, gender, occupation, preferred place, budget, habits, description, an optional photo and contact numbers (shown only to signed-in users). Owners also provide their full address. For notifications: your phone\'s notification token and chosen city, and, if you allow it, your location (to show distance to rooms and to place the map pin).',
   ),
   _Sec(
     'जानकारी का इस्तेमाल',
