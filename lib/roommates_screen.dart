@@ -88,6 +88,43 @@ class _RoommatesScreenState extends State<RoommatesScreen> {
     _load();
   }
 
+  /// मेरी प्रोफाइल से सबसे ज़्यादा मेल खाने वाले (फ़िल्टर न लगे हों तभी), ज़्यादा से कम
+  List<RoommateProfile> _matches() {
+    final m = _mine;
+    if (m == null || m.moderationHidden || _f.activeCount > 0) {
+      return <RoommateProfile>[];
+    }
+    final scored = <MapEntry<RoommateProfile, int>>[];
+    for (final p in _items) {
+      final sc = roommateMatchScore(m, p);
+      if (sc > 0) scored.add(MapEntry<RoommateProfile, int>(p, sc));
+    }
+    scored.sort((a, b) => b.value.compareTo(a.value));
+    return [for (final e in scored.take(5)) e.key];
+  }
+
+  Widget _sectionTitle(String title, String sub) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10, top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.primaryDark)),
+          if (sub.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(sub,
+                style: TextStyle(
+                    fontSize: 12.5, height: 1.35, color: AppColors.muted)),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ----------------------------------------------------------- हिस्से
 
   Widget _myCard() {
@@ -121,8 +158,8 @@ class _RoommatesScreenState extends State<RoommatesScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              t('अपना बजट, जगह और आदतें लिखें, ताकि सही रूममेट आपसे खुद संपर्क कर सकें।',
-                  'Add your budget, area and habits so the right roommates can contact you.'),
+              t('अपनी ज़रूरत, बजट और जगह लिखें। आपकी ज़रूरत से मेल खाते लोग यहीं सबसे ऊपर दिखेंगे और वे भी आपसे संपर्क कर सकेंगे।',
+                  'Add your need, budget and area. People who match your need will show up here at the top, and they can contact you too.'),
               style:
                   TextStyle(fontSize: 13, height: 1.4, color: AppColors.text),
             ),
@@ -419,10 +456,28 @@ class _RoommatesScreenState extends State<RoommatesScreen> {
             'Be the first to create a profile so others can find you.'),
       );
     }
+    final matches = _matches();
+    final matchIds = matches.map((e) => e.id).toSet();
+    final rest = _items.where((p) => !matchIds.contains(p.id)).toList();
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final p in _items)
-          RoommateCard(profile: p, onTap: () => _openDetail(p)),
+        if (matches.isNotEmpty) ...[
+          _sectionTitle(
+            t('आपके लिए सही मैच (${matches.length})',
+                'Best matches for you (${matches.length})'),
+            t('आपकी ज़रूरत, शहर, बजट और जेंडर-पसंद से मेल खाते लोग',
+                'People who fit your need, city, budget and gender preference'),
+          ),
+          for (final p in matches)
+            RoommateCard(profile: p, onTap: () => _openDetail(p)),
+        ],
+        if (rest.isNotEmpty) ...[
+          if (matches.isNotEmpty)
+            _sectionTitle(t('सभी प्रोफाइल', 'All profiles'), ''),
+          for (final p in rest)
+            RoommateCard(profile: p, onTap: () => _openDetail(p)),
+        ],
       ],
     );
   }

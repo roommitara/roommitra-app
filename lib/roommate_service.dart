@@ -312,6 +312,38 @@ String roommateErrorText(Object e) {
   }
 }
 
+/// दो प्रोफाइल कितनी मेल खाती हैं। 0 = मेल नहीं खातीं।
+/// me की ज़रूरत other पूरी कर सकता है या नहीं, और दोनों की जेंडर-पसंद एक-दूसरे से मिलती है या नहीं।
+/// कमरा है <-> कमरा चाहिए, और "साथ में ढूँढें" <-> "साथ में ढूँढें"; शहर वही होना चाहिए।
+int roommateMatchScore(RoommateProfile me, RoommateProfile other) {
+  if (other.id == me.id || other.userId == me.userId) return 0;
+  final typeOk =
+      (me.sharingType == 'have_room' && other.sharingType == 'need_room') ||
+          (me.sharingType == 'need_room' && other.sharingType == 'have_room') ||
+          (me.sharingType == 'find_together' &&
+              other.sharingType == 'find_together');
+  if (!typeOk) return 0;
+  if (me.city != other.city) return 0;
+  if (me.prefGender != 'any' && me.prefGender != other.gender) return 0;
+  if (other.prefGender != 'any' && other.prefGender != me.gender) return 0;
+  var score = 50;
+  if (me.area.isNotEmpty && me.area == other.area) score += 20;
+  final hi = me.budget > other.budget ? me.budget : other.budget;
+  final ratio = hi == 0 ? 1.0 : (me.budget - other.budget).abs() / hi;
+  if (ratio <= 0.2) {
+    score += 20;
+  } else if (ratio <= 0.4) {
+    score += 10;
+  }
+  if (me.moveIn.difference(other.moveIn).inDays.abs() <= 30) score += 10;
+  var shared = 0;
+  for (final p in me.preferences) {
+    if (other.preferences.contains(p)) shared++;
+  }
+  score += shared * 2 > 10 ? 10 : shared * 2;
+  return score;
+}
+
 enum ReportResult { sent, duplicate, failed }
 
 // ------------------------------------------------------------------ सर्विस
