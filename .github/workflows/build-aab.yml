@@ -77,6 +77,12 @@ jobs:
           PYEOF
           grep -c "login-callback" out/android/app/src/main/AndroidManifest.xml
 
+      - name: Set app name (RoomMitra)
+        run: |
+          p=out/android/app/src/main/AndroidManifest.xml
+          sed -i 's#android:label="[^"]*"#android:label="RoomMitra"#' "$p"
+          grep -n 'android:label' "$p"
+          test "$(grep -o 'android:label="RoomMitra"' "$p" | wc -l)" = 1
       - name: Add R8 keep rules
         run: |
           cat > out/android/app/proguard-rules.pro << 'EOF'
