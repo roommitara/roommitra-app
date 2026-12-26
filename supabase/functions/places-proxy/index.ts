@@ -1,5 +1,7 @@
 // RoomMitra: Google Places/Geocoding ka surakshit darwaza. Chabi (GOOGLE_PLACES_KEY) sirf yahin rehti hai.
-// Sirf login kiya hua user chala sakta hai (verify_jwt = true).
+// Sirf login kiya hua (authenticated) user chala sakta hai; har user ki limit hai (rate_limit_hit).
+// Dhyan: verify_jwt = true sirf signature dekhta hai, public anon key bhi pass ho jati hai,
+// isliye neeche userIdFrom() khud dekhta hai ki token asli login kiye hue user ka hai.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
@@ -8,6 +10,39 @@ const cors = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+
+// Token se login kiye hue user ki id; anon key ya kharab token ho to null.
+function userIdFrom(req: Request): string | null {
+  const tok = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const part = tok.split(".")[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const p = JSON.parse(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)));
+    return p?.role === "authenticated" && typeof p.sub === "string" && p.sub ? p.sub : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// true = chalne do. Limit wali table/function me koi gadbad ho to bhi chalne do (fail-open),
+// taaki limit ki wajah se kabhi location search band na ho.
+async function allow(uid: string, bucket: string, max: number, windowSec: number): Promise<boolean> {
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data, error } = await sb.rpc("rate_limit_hit", {
+      p_user: uid, p_bucket: bucket, p_max: max, p_window_seconds: windowSec,
+    });
+    if (error) {
+      console.error("rate_limit_hit failed", error.message);
+      return true;
+    }
+    return data !== false;
+  } catch (e) {
+    console.error("rate_limit_hit error", String(e));
+    return true;
+  }
+}
 
 const KEY = Deno.env.get("GOOGLE_PLACES_KEY") ?? "";
 const CENTERS: Record<string, [number, number]> = {
@@ -44,8 +79,15 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     if (!KEY) return json({ error: "GOOGLE_PLACES_KEY secret missing" }, 500);
+    const uid = userIdFrom(req);
+    if (!uid) return json({ error: "login required" }, 401);
     const b = await req.json();
     const action = String(b.action ?? "");
+
+    // Search / address lookup: har user ke liye 10 minute me 150 call tak
+    if (action === "autocomplete" || action === "details" || action === "reverse") {
+      if (!(await allow(uid, "places", 150, 600))) return json({ error: "rate_limited" }, 429);
+    }
 
     if (action === "autocomplete") {
       const q = String(b.q ?? "").slice(0, 100);
@@ -108,6 +150,8 @@ Deno.serve(async (req) => {
       const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const { count } = await db.from("city_areas").select("name", { count: "exact", head: true }).eq("city", city);
       if ((count ?? 0) > 0) return json({ cached: true });
+      // Ilake bharna mehnga hai (kai Google call); ek user ghante me 2 baar se zyada nahi
+      if (!(await allow(uid, "areas_fill", 2, 3600))) return json({ error: "rate_limited" }, 429);
 
       const maxKm = MAX_KM[city] ?? 14;
       const biasM = Math.min(50000, Math.round(maxKm * 1000));
