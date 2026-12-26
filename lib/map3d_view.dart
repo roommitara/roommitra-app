@@ -32,6 +32,10 @@ class Map3DView extends StatefulWidget {
   /// नक्शा खिसकने पर बीच की जगह और ज़ूम बताता है
   final void Function(LatLng center, double zoom) onCamera;
 
+  /// दी गई असली जगह (lat/lng) पर लाल पिन, जो नक्शा खिसकाने/घुमाने/तिरछा करने पर भी
+  /// उसी जगह टिका रहता है। खाली रहे तो कोई पिन नहीं बनता (Picker अपना बीच वाला पिन खुद लगाता है)।
+  final LatLng? pinAt;
+
   const Map3DView({
     super.key,
     required this.center,
@@ -39,6 +43,7 @@ class Map3DView extends StatefulWidget {
     required this.satellite,
     required this.controller,
     required this.onCamera,
+    this.pinAt,
   });
 
   @override
@@ -47,6 +52,7 @@ class Map3DView extends StatefulWidget {
 
 class _Map3DViewState extends State<Map3DView> {
   static const double _tilt = 60;
+  static const double _pinSize = 56;
 
   ml.MapController? _ctrl;
   late LatLng _center;
@@ -137,6 +143,38 @@ class _Map3DViewState extends State<Map3DView> {
         _bearing = c.bearing;
         widget.onCamera(_center, _zoom);
       },
+      children: [
+        if (widget.pinAt != null)
+          ml.WidgetLayer(
+            markers: [
+              ml.Marker(
+                point: Geographic(
+                    lon: widget.pinAt!.longitude, lat: widget.pinAt!.latitude),
+                // डिब्बे का बीच = असली जगह। पिन ऊपर वाले आधे हिस्से में है,
+                // इसलिए उसकी नोक ठीक उसी जगह पर बैठती है।
+                size: const Size(_pinSize, _pinSize * 2),
+                child: const SizedBox(
+                  width: _pinSize,
+                  height: _pinSize * 2,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Icon(
+                      Icons.location_on,
+                      size: _pinSize,
+                      color: Colors.red,
+                      shadows: [
+                        Shadow(
+                            color: Color(0x66000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 3)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
