@@ -36,8 +36,24 @@ const List<String> sirmaurCities = [
   'Shillai',
 ];
 
-/// ऐप में चुनने लायक सारे शहर: पहले सिरमौर के, फिर बाकी
-const List<String> allCities = [...sirmaurCities, 'Solan', 'Shimla'];
+/// सोलन ज़िले के बाकी कस्बे (सोलन शहर के इलाके 'Solan' में ही हैं)
+const List<String> solanCities = [
+  'Arki',
+  'Baddi',
+  'Barotiwala',
+  'Kandaghat',
+  'Kasauli',
+  'Nalagarh',
+  'Parwanoo',
+];
+
+/// ऐप में चुनने लायक सारे शहर: पहले सिरमौर के, फिर सोलन और उसके कस्बे, फिर शिमला
+const List<String> allCities = [
+  ...sirmaurCities,
+  'Solan',
+  ...solanCities,
+  'Shimla',
+];
 
 const Map<String, String> cityHindi = {
   'Bagthan': 'बागथन',
@@ -62,6 +78,13 @@ const Map<String, String> cityHindi = {
   'Sataun': 'सतौन',
   'Shillai': 'शिलाई',
   'Solan': 'सोलन',
+  'Arki': 'अर्की',
+  'Baddi': 'बद्दी',
+  'Barotiwala': 'बरोटीवाला',
+  'Kandaghat': 'कंडाघाट',
+  'Kasauli': 'कसौली',
+  'Nalagarh': 'नालागढ़',
+  'Parwanoo': 'परवाणू',
   'Shimla': 'शिमला',
 };
 
@@ -653,7 +676,7 @@ const Map<String, List<double>> cityCenters = {
 };
 
 /// नक्शा खुलते समय शुरुआती जगह और फोन की जगह से शहर पहचानने के लिए:
-/// ऊपर वाले शहर + सिरमौर के बाकी कस्बे। (Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
+/// ऊपर वाले शहर + सिरमौर के बाकी कस्बे + सोलन ज़िले के कस्बे। (Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
 /// अक्षांश/देशांतर GeoNames (open-meteo geocoding) और Wikipedia से लिए गए; Haripurdhar व
 /// Nohradhar ifoundbutterflies.org के नाम वाले ठिकाने से। लगभग केंद्र हैं, सटीक पिन नहीं।
 /// Kaffota, Naina Tikkar, Ronhat, Sarahan (Pachhad) के पक्के निर्देशांक अभी नहीं मिले, इसलिए नहीं डाले।
@@ -674,6 +697,14 @@ const Map<String, List<double>> cityMapCenters = {
   'Sangrah': [30.69689, 77.41971],
   'Sataun': [30.55786, 77.63918],
   'Shillai': [30.66361, 77.76750],
+  // सोलन ज़िले के कस्बे (GeoNames, open-meteo geocoding)
+  'Arki': [31.15196, 76.96675],
+  'Baddi': [30.95783, 76.79136],
+  'Barotiwala': [30.90294, 76.83489],
+  'Kandaghat': [30.96745, 77.10777],
+  'Kasauli': [30.89856, 76.96587],
+  'Nalagarh': [31.04168, 76.72285],
+  'Parwanoo': [30.83716, 76.96143],
 };
 
 /// होम से किसी श्रेणी पर दबाने पर खोज स्क्रीन में यही फ़िल्टर लग जाता है
