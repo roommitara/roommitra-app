@@ -29,7 +29,7 @@
 <body>
 <main>
   <h1>RoomMitra</h1>
-  <p class="muted">Privacy Policy · गोपनीयता नीति &nbsp;|&nbsp; Last updated / आखिरी बदलाव: 26 December 2026</p>
+  <p class="muted">Privacy Policy · गोपनीयता नीति &nbsp;|&nbsp; Last updated / आखिरी बदलाव: 27 December 2026</p>
   <p class="nav"><a href="#en">English</a><a href="#hi">हिंदी</a><a href="delete-account.html">Delete account / खाता हटाएँ</a></p>
 
   <!-- ===================== ENGLISH ===================== -->
@@ -45,7 +45,7 @@
       <li><b>Roommate profile (optional).</b> If you create a "Find a Roommate" profile: your name, age, gender, occupation, preferred city and area, monthly budget, what kind of sharing you want, move-in date, habits you choose, a short description, an optional photo, your <b>mobile number</b> and an optional WhatsApp number. The numbers are stored separately from the public profile.</li>
       <li><b>Your activity.</b> Rooms you mark as favourite, reports you file about a listing (reason and details), room alerts you set (city, area, maximum rent, room type), notifications sent to you, and which listings you open (used to show owners how many people viewed their room).</li>
       <li><b>Device information for notifications.</b> A push-notification token for your phone (Firebase Cloud Messaging), the city you selected and your language.</li>
-      <li><b>Location (optional).</b> If you allow location access, your phone's location is used to show how far a room is from you and to help owners place the pin on the map. The distance is worked out on your phone and we do not keep a history of your location. When an owner uses the current location (or moves the map pin), the pin coordinates are saved with the listing and are sent through our server to the Google Places/Geocoding service to find the address and area name.</li>
+      <li><b>Location (optional).</b> If you allow location access, your phone's location is used to show how far a room is from you, to show rooms within 2 km of you, to show the name of your area ("You are in…") and to help owners place the pin on the map. The distance and the 2 km check are worked out on your phone. To find the name of your area, your coordinates are sent through our server to the Google Geocoding service; our server does not save them in our database and we do not keep a history of your location. When an owner uses the current location (or moves the map pin), the pin coordinates are saved with the listing and are sent through our server to the Google Places/Geocoding service to find the address and area name.</li>
       <li><b>Technical data.</b> Like any internet service, our service providers receive your IP address and basic request logs when the app connects to them.</li>
     </ul>
     <p>The app does <b>not</b> contain advertising or third-party analytics tools, and we do not sell your information.</p>
@@ -83,7 +83,7 @@
     <h2>6. Permissions</h2>
     <ul>
       <li><b>Internet</b> – to load rooms and send your data to our server.</li>
-      <li><b>Location</b> (approximate/precise, optional) – distance to rooms and placing the pin.</li>
+      <li><b>Location</b> (approximate/precise, optional) – distance to rooms, rooms within 2 km, your area name and placing the pin.</li>
       <li><b>Notifications</b> (optional) – alerts and reminders.</li>
     </ul>
     <p>You can switch location and notifications off at any time in your phone's Settings.</p>
@@ -127,7 +127,7 @@
       <li><b>रूममेट प्रोफ़ाइल (वैकल्पिक)।</b> अगर आप "रूममेट खोजें" में प्रोफ़ाइल बनाएँ तो: आपका नाम, उम्र, जेंडर, काम/पेशा, पसंदीदा शहर और इलाका, मासिक बजट, किस तरह का शेयरिंग चाहिए, आने की तारीख, आपकी चुनी हुई आदतें, अपने बारे में छोटा विवरण, वैकल्पिक फ़ोटो, आपका <b>मोबाइल नंबर</b> और वैकल्पिक WhatsApp नंबर। नंबर सार्वजनिक प्रोफ़ाइल से अलग रखे जाते हैं।</li>
       <li><b>आपकी गतिविधि।</b> आपके पसंदीदा कमरे, किसी लिस्टिंग पर की गई रिपोर्ट (कारण और विवरण), आपके लगाए हुए रूम अलर्ट (शहर, इलाका, अधिकतम किराया, कमरे का प्रकार), आपको भेजी गई नोटिफिकेशन, और आपने कौन सी लिस्टिंग खोली (ताकि मालिक को पता चले कि कितने लोगों ने कमरा देखा)।</li>
       <li><b>नोटिफिकेशन के लिए फ़ोन की जानकारी।</b> आपके फ़ोन का push-नोटिफिकेशन टोकन (Firebase Cloud Messaging), चुना हुआ शहर और भाषा।</li>
-      <li><b>लोकेशन (वैकल्पिक)।</b> अगर आप लोकेशन की अनुमति दें तो फ़ोन की लोकेशन से कमरा आपसे कितनी दूर है यह दिखाया जाता है और मालिक को नक्शे पर पिन लगाने में मदद मिलती है। दूरी आपके फ़ोन में ही निकलती है और हम आपकी लोकेशन का इतिहास नहीं रखते। जब मालिक मौजूदा लोकेशन इस्तेमाल करता है (या पिन हिलाता है), तो पिन के निर्देशांक लिस्टिंग के साथ सेव होते हैं और हमारे सर्वर के ज़रिए Google Places/Geocoding सेवा को भेजे जाते हैं ताकि पता और इलाके का नाम मिल सके।</li>
+      <li><b>लोकेशन (वैकल्पिक)।</b> अगर आप लोकेशन की अनुमति दें तो फ़ोन की लोकेशन से कमरा आपसे कितनी दूर है यह दिखाया जाता है, आपके 2 km के अंदर के कमरे दिखाए जाते हैं, "आप यहाँ हैं" में आपके इलाके का नाम दिखाया जाता है और मालिक को नक्शे पर पिन लगाने में मदद मिलती है। दूरी और 2 km की जाँच आपके फ़ोन में ही होती है। इलाके का नाम पता करने के लिए आपके निर्देशांक हमारे सर्वर के ज़रिए Google Geocoding सेवा को भेजे जाते हैं; हमारा सर्वर उन्हें अपने डेटाबेस में सेव नहीं करता और हम आपकी लोकेशन का इतिहास नहीं रखते। जब मालिक मौजूदा लोकेशन इस्तेमाल करता है (या पिन हिलाता है), तो पिन के निर्देशांक लिस्टिंग के साथ सेव होते हैं और हमारे सर्वर के ज़रिए Google Places/Geocoding सेवा को भेजे जाते हैं ताकि पता और इलाके का नाम मिल सके।</li>
       <li><b>तकनीकी जानकारी।</b> हर इंटरनेट सेवा की तरह, जब ऐप हमारे सेवा-प्रदाताओं से जुड़ता है तो उन्हें आपका IP पता और सामान्य रिक्वेस्ट लॉग मिलते हैं।</li>
     </ul>
     <p>ऐप में <b>कोई विज्ञापन या तीसरे पक्ष का analytics टूल नहीं</b> है, और हम आपकी जानकारी बेचते नहीं हैं।</p>
@@ -165,7 +165,7 @@
     <h2>6. अनुमतियाँ</h2>
     <ul>
       <li><b>इंटरनेट</b> – कमरे दिखाने और आपका डेटा हमारे सर्वर तक पहुँचाने के लिए।</li>
-      <li><b>लोकेशन</b> (अनुमानित/सटीक, वैकल्पिक) – कमरे तक की दूरी और पिन लगाने के लिए।</li>
+      <li><b>लोकेशन</b> (अनुमानित/सटीक, वैकल्पिक) – कमरे तक की दूरी, 2 km के अंदर के कमरे, आपका इलाका और पिन लगाने के लिए।</li>
       <li><b>नोटिफिकेशन</b> (वैकल्पिक) – अलर्ट और याद दिलाने के लिए।</li>
     </ul>
     <p>लोकेशन और नोटिफिकेशन आप कभी भी फ़ोन की Settings में बंद कर सकते हैं।</p>

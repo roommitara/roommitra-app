@@ -6,10 +6,11 @@ import 'location_service.dart';
 import 'strings.dart';
 import 'theme.dart';
 
-/// होम पर "आपके पास के कमरे": फोन की जगह से सबसे पास के उपलब्ध कमरे।
+/// होम पर "आपके पास के कमरे": फोन की जगह के 2 km के अंदर के उपलब्ध कमरे (सबसे पास वाले पहले)।
 /// सिर्फ वही कमरे आते हैं जिनमें मालिक ने मैप पिन लगाया है।
+/// ऊपर "आप यहाँ हैं: <इलाका>" दिखता है, जो Google से आपकी जगह के हिसाब से पता किया जाता है।
 class NearbyRooms extends StatelessWidget {
-  static const double _maxKm = 50;
+  static const double _maxKm = 2;
   final VoidCallback? onSeeAll;
   const NearbyRooms({super.key, this.onSeeAll});
 
@@ -333,8 +334,8 @@ class NearbyRooms extends StatelessWidget {
         Icons.search_off,
         t('आपके ${_maxKm.toInt()} km के अंदर अभी कोई उपलब्ध कमरा नहीं मिला',
             'No available rooms found within ${_maxKm.toInt()} km of you'),
-        null,
-        null,
+        onSeeAll == null ? null : t('पूरे शहर के कमरे देखें', 'See rooms in the whole city'),
+        onSeeAll,
       );
     }
 
@@ -343,6 +344,41 @@ class NearbyRooms extends StatelessWidget {
       children: [
         for (final e in shown) _card(context, e.key, e.value),
       ],
+    );
+  }
+
+  /// "आप यहाँ हैं: इलाका, शहर" (Google से पता किया हुआ); जगह या नाम न मिला हो तो कुछ नहीं दिखता
+  Widget _areaLine() {
+    final svc = NearbyService.instance;
+    if (svc.status != NearbyStatus.ready || !svc.hasPosition) {
+      return const SizedBox.shrink();
+    }
+    final parts = <String>[
+      if (svc.areaLocality.isNotEmpty) svc.areaLocality,
+      if (svc.areaCity.isNotEmpty && svc.areaCity != svc.areaLocality)
+        cityName(svc.areaCity),
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    final where = parts.join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(Icons.my_location, size: 15, color: AppColors.primary),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              t('आप यहाँ हैं: $where', 'You are in: $where'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -399,6 +435,7 @@ class NearbyRooms extends StatelessWidget {
                   ),
               ],
             ),
+            _areaLine(),
             const SizedBox(height: 12),
             _body(context),
           ],
