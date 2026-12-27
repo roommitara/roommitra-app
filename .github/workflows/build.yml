@@ -162,6 +162,63 @@ jobs:
               break
           PYEOF
           grep -n "minSdk" out/android/app/build.gradle* || true
+      # Upar wali key ko "debug.keystore" jagah rakhne par bhi Gradle usse use nahi kar raha tha (har APK ki key alag nikli).
+      # Isliye release build ko us file ka seedha path de dete hain. Key ka alias "androiddebugkey" aur password "android" hai.
+      # Secret ho par file kharab ho to build fail hoga (chupke se random key nahi lagegi).
+      - name: Make the release APK use the fixed key (same key on every build)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_B64 secret is missing. This APK gets a random key and cannot be installed over an older build."
+            exit 0
+          fi
+          test -s "$HOME/.android/debug.keystore" || { echo "::error::ANDROID_KEYSTORE_B64 is set but decodes to an empty file"; exit 1; }
+          echo "RM_STORE_FILE=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          python3 - << 'PYEOF'
+          import os, sys
+          kts = 'out/android/app/build.gradle.kts'
+          groovy = 'out/android/app/build.gradle'
+          if os.path.exists(kts):
+              p = kts
+              s = open(p).read()
+              old = 'signingConfig = signingConfigs.getByName("debug")'
+              cfg = (
+                  '    signingConfigs {\n'
+                  '        create("roommitra") {\n'
+                  '            storeFile = file(System.getenv("RM_STORE_FILE"))\n'
+                  '            storePassword = "android"\n'
+                  '            keyAlias = "androiddebugkey"\n'
+                  '            keyPassword = "android"\n'
+                  '        }\n'
+                  '    }\n\n'
+              )
+              new = 'signingConfig = signingConfigs.getByName("roommitra")'
+          elif os.path.exists(groovy):
+              p = groovy
+              s = open(p).read()
+              old = 'signingConfig signingConfigs.debug'
+              cfg = (
+                  '    signingConfigs {\n'
+                  '        roommitra {\n'
+                  '            storeFile file(System.getenv("RM_STORE_FILE"))\n'
+                  '            storePassword "android"\n'
+                  '            keyAlias "androiddebugkey"\n'
+                  '            keyPassword "android"\n'
+                  '        }\n'
+                  '    }\n\n'
+              )
+              new = 'signingConfig signingConfigs.roommitra'
+          else:
+              sys.exit('::error::No app/build.gradle(.kts) found')
+          if s.count(old) != 1 or s.count('    buildTypes {') != 1:
+              print(s)
+              sys.exit('::error::Unexpected build.gradle layout, refusing to build with a random key')
+          s = s.replace(old, new).replace('    buildTypes {', cfg + '    buildTypes {', 1)
+          open(p, 'w').write(s)
+          print('Fixed key signing patched in', p)
+          PYEOF
+          grep -n -B2 -A10 "signingConfigs" out/android/app/build.gradle* | sed -e 's/Password.*/Password .../'
       - name: Build
         working-directory: out
         run: |
@@ -169,6 +226,12 @@ jobs:
           # x86_64 sirf emulator ke liye hota hai; usse hatane par APK chhota banta hai.
           # Asli phones (arm64 aur arm32) dono chalte rahenge.
           flutter build apk --release --target-platform android-arm,android-arm64
+      # Dekhne ke liye: APK kis key (SHA-256) se sign hui. Har build me ek jaisi aani chahiye.
+      - name: Show which key signed the APK
+        continue-on-error: true
+        run: |
+          AS=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          "$AS" verify --print-certs out/build/app/outputs/flutter-apk/app-release.apk | grep -i "certificate DN\|SHA-256"
       - uses: actions/upload-artifact@v4
         with:
           name: RoomMitra-APK
