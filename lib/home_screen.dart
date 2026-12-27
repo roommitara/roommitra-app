@@ -202,48 +202,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// "रूममेट खोजें": रूम शेयर करने के लिए साथी की प्रोफाइल देखना / बनाना
-  Widget _roommateButton() {
-    return GestureDetector(
-      onTap: _openRoommates,
-      child: Container(
-        height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.tint,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.people_alt_outlined,
-                size: 22, color: AppColors.primaryDark),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                t('रूममेट खोजें', 'Find a Roommate'),
-                style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryDark),
-              ),
-            ),
-            Icon(Icons.arrow_forward,
-                size: 18, color: AppColors.primaryDark),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _openWith(Filters f) {
     searchPreset.value = f;
     widget.onSearchTap();
   }
 
-  Widget _tile(IconData icon, Color bg, Color fg, String label, String kind) {
+  /// onTap दिया हो तो टाइल वही खोलती है (जैसे "शेयरिंग" -> रूममेट खोजें),
+  /// वरना उस श्रेणी के कमरों की सर्च खुलती है।
+  Widget _tile(IconData icon, Color bg, Color fg, String label, String kind,
+      {VoidCallback? onTap}) {
     return Expanded(
       child: GestureDetector(
-        onTap: () => _openWith(Filters(kind: kind)),
+        onTap: onTap ?? () => _openWith(Filters(kind: kind)),
         child: Container(
           height: 92,
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 10),
@@ -349,7 +319,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 8),
             _tile(Icons.people, const Color(0xFFDDF1F8),
                 const Color(0xFF1E8E86), t('शेयरिंग', 'Sharing'),
-                'sharing'),
+                'sharing',
+                onTap: _openRoommates),
           ],
         ),
         const SizedBox(height: 12),
@@ -1029,8 +1000,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _searchBar(),
-                              const SizedBox(height: 12),
-                              _roommateButton(),
                               const SizedBox(height: 18),
                               _categoryTiles(),
                               const SizedBox(height: 18),
