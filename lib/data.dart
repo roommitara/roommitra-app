@@ -702,7 +702,8 @@ const Map<String, List<double>> cityCenters = {
 /// ऊपर वाले शहर + सिरमौर के बाकी कस्बे + सोलन ज़िले के कस्बे। (Google से इलाके मँगाने में सिर्फ ऊपर वाला cityCenters चलता है।)
 /// अक्षांश/देशांतर GeoNames (open-meteo geocoding) और Wikipedia से लिए गए; Haripurdhar व
 /// Nohradhar ifoundbutterflies.org के नाम वाले ठिकाने से। लगभग केंद्र हैं, सटीक पिन नहीं।
-/// Kaffota, Naina Tikkar, Ronhat, Sarahan (Pachhad) के पक्के निर्देशांक अभी नहीं मिले, इसलिए नहीं डाले।
+/// Naina Tikkar, Ronhat, Sarahan (Pachhad) के निर्देशांक postalcodes.info (पिन कोड वाले डाकघर का ठिकाना) से, कम सटीक।
+/// Kaffota के पक्के निर्देशांक अभी नहीं मिले, इसलिए नहीं डाले।
 const Map<String, List<double>> cityMapCenters = {
   ...cityCenters,
   'Bagthan': [30.68534, 77.27950],
@@ -713,11 +714,14 @@ const Map<String, List<double>> cityMapCenters = {
   'Kala Amb': [30.49721, 77.21358],
   'Kamrau': [30.60326, 77.67530],
   'Majra': [30.49129, 77.53017],
+  'Naina Tikkar': [30.6676, 77.4310],
   'Narag': [30.81820, 77.18954],
   'Nohradhar': [30.81388, 77.41999],
   'Rajban': [30.52633, 77.66282],
   'Rajgarh': [30.85142, 77.30066],
+  'Ronhat': [30.7032, 77.6369],
   'Sangrah': [30.69689, 77.41971],
+  'Sarahan (Pachhad)': [30.7189, 77.1913],
   'Sataun': [30.55786, 77.63918],
   'Shillai': [30.66361, 77.76750],
   // सोलन ज़िले के कस्बे (GeoNames, open-meteo geocoding)
