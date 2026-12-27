@@ -47,12 +47,26 @@ const List<String> solanCities = [
   'Parwanoo',
 ];
 
-/// ऐप में चुनने लायक सारे शहर: पहले सिरमौर के, फिर सोलन और उसके कस्बे, फिर शिमला
+/// शिमला ज़िले के बाकी कस्बे (शिमला शहर के इलाके 'Shimla' में ही हैं)
+const List<String> shimlaCities = [
+  'Chirgaon',
+  'Chopal',
+  'Jubbal',
+  'Kotkhai',
+  'Narkanda',
+  'Rampur Bushahr',
+  'Rohru',
+  'Sunni',
+  'Theog',
+];
+
+/// ऐप में चुनने लायक सारे शहर: पहले सिरमौर के, फिर सोलन और उसके कस्बे, फिर शिमला और उसके कस्बे
 const List<String> allCities = [
   ...sirmaurCities,
   'Solan',
   ...solanCities,
   'Shimla',
+  ...shimlaCities,
 ];
 
 const Map<String, String> cityHindi = {
@@ -86,6 +100,15 @@ const Map<String, String> cityHindi = {
   'Nalagarh': 'नालागढ़',
   'Parwanoo': 'परवाणू',
   'Shimla': 'शिमला',
+  'Chirgaon': 'चिड़गांव',
+  'Chopal': 'चौपाल',
+  'Jubbal': 'जुब्बल',
+  'Kotkhai': 'कोटखाई',
+  'Narkanda': 'नारकंडा',
+  'Rampur Bushahr': 'रामपुर बुशहर',
+  'Rohru': 'रोहड़ू',
+  'Sunni': 'सुन्नी',
+  'Theog': 'ठियोग',
 };
 
 /// शहर का नाम चुनी हुई भाषा में: हिंदी में नाहन, English में Nahan
@@ -705,6 +728,18 @@ const Map<String, List<double>> cityMapCenters = {
   'Kasauli': [30.89856, 76.96587],
   'Nalagarh': [31.04168, 76.72285],
   'Parwanoo': [30.83716, 76.96143],
+  // शिमला ज़िले के कस्बे (GeoNames/open-meteo geocoding; Chopal और Sunni Wikipedia से, कम सटीक)
+  'Theog': [31.12155, 77.35838],
+  'Kotkhai': [31.11728, 77.53936],
+  'Jubbal': [31.10923, 77.65085],
+  'Rohru': [31.20269, 77.75484],
+  // Chirgaon के पक्के निर्देशांक नहीं मिले; अभी Rohru का केंद्र (लगभग 15 km दूर) रखा है, मिलने पर बदलें।
+  // Rohru के बाद रखा है ताकि फोन की जगह से शहर पहचानने में बराबरी होने पर Rohru ही चुना जाए।
+  'Chirgaon': [31.20269, 77.75484],
+  'Narkanda': [31.25703, 77.46120],
+  'Rampur Bushahr': [31.44943, 77.63087],
+  'Chopal': [30.95, 77.58],
+  'Sunni': [31.24, 77.12],
 };
 
 /// होम से किसी श्रेणी पर दबाने पर खोज स्क्रीन में यही फ़िल्टर लग जाता है
