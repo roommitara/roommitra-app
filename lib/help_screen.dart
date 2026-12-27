@@ -34,8 +34,8 @@ const List<_Faq> _faqs = [
     'tenant',
     'मकान मालिक से कैसे संपर्क करूँ?',
     'How do I contact the owner?',
-    'कमरे की डिटेल स्क्रीन के नीचे "कॉल करें" और "WhatsApp करें" बटन हैं। चाहें तो मालिक की प्रोफाइल से "संदेश भेजें" दबाकर ऐप में ही चैट भी कर सकते हैं।',
-    'At the bottom of the room details screen there are "Call" and "WhatsApp" buttons. You can also tap "Message" on the owner\'s profile to chat inside the app.',
+    'कमरे की डिटेल स्क्रीन के नीचे "कॉल करें" और "WhatsApp करें" बटन हैं। इन्हीं से मकान मालिक से सीधे बात करें।',
+    'At the bottom of the room details screen there are "Call" and "WhatsApp" buttons. Use them to talk to the owner directly.',
   ),
   _Faq(
     'tenant',
@@ -43,13 +43,6 @@ const List<_Faq> _faqs = [
     'Do I have to pay rent or deposit through the app?',
     'नहीं। RoomMitra पर कोई ऑनलाइन पेमेंट नहीं होता। किराया और सिक्योरिटी डिपॉजिट आप सीधे मकान मालिक से तय करें, और कमरा खुद देखने के बाद ही कोई लेन-देन करें।',
     'No. There is no online payment on RoomMitra. Settle the rent and security deposit directly with the owner, and make any payment only after seeing the room yourself.',
-  ),
-  _Faq(
-    'tenant',
-    'विज़िट बुक करने का क्या मतलब है?',
-    'What does booking a visit mean?',
-    'कमरा देखने जाने के लिए आप दिन और समय चुनकर मालिक को अनुरोध भेजते हैं। इसमें कोई भुगतान नहीं है, सिर्फ विज़िट का समय तय होता है।',
-    'To go and see a room, you choose a day and time and send a request to the owner. There is no payment, only the visit time is fixed.',
   ),
   _Faq(
     'tenant',
