@@ -50,7 +50,7 @@ async function allow(uid: string, bucket: string, max: number, windowSec: number
 
 const KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
 // Model ka naam badalna ho to Supabase secret GEMINI_MODEL me likho (comma se kai naam, pehla chalta hai, na mile to agla).
-const MODELS = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash,gemini-2.5-flash")
+const MODELS = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.1-flash-lite")
   .split(",").map((s) => s.trim()).filter(Boolean);
 
 type Ask = { ok: true; text: string } | { ok: false; code: string };
