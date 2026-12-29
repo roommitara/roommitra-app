@@ -1,0 +1,59 @@
+import 'package:flutter/foundation.dart';
+import 'package:video_player/video_player.dart';
+
+/// Mitra AI की रिकॉर्ड की हुई आवाज़ (ऐप के अंदर रखी mp3 फ़ाइलें) बजाता है।
+/// यह फ़ोन की text-to-speech नहीं है; कोई परमिशन या इंटरनेट नहीं चाहिए।
+/// (video_player पहले से ऐप में है; वही mp3 भी बजा देता है, इसलिए नया पैकेज नहीं जोड़ा।)
+class AiAudio {
+  AiAudio._();
+  static final AiAudio instance = AiAudio._();
+
+  /// चैट खुलते ही बजने वाली "नमस्ते, मैं Mitra हूँ" वाली आवाज़
+  static const String greeting = 'assets/audio/mitra_greeting.mp3';
+
+  /// सवाल "रूम कैसे अपलोड करूँ?" का रिकॉर्ड किया हुआ जवाब
+  static const String qUpload = 'assets/audio/mitra_q_upload.mp3';
+
+  /// अभी जो आवाज़ बज रही है उसका asset path (कुछ नहीं बज रहा तो null)
+  final ValueNotifier<String?> playing = ValueNotifier<String?>(null);
+
+  VideoPlayerController? _c;
+
+  Future<void> play(String asset) async {
+    await stop();
+    try {
+      final c = VideoPlayerController.asset(asset);
+      _c = c;
+      await c.initialize();
+      if (!identical(_c, c)) {
+        // इस बीच किसी ने stop() कर दिया
+        await c.dispose();
+        return;
+      }
+      c.addListener(() {
+        // आवाज़ पूरी बज जाए तो बटन "फिर से सुनें" बन जाए
+        if (identical(_c, c) && c.value.isCompleted && playing.value != null) {
+          playing.value = null;
+        }
+      });
+      playing.value = asset;
+      await c.play();
+    } catch (e) {
+      debugPrint('mitra audio failed: $e');
+      await stop();
+    }
+  }
+
+  Future<void> stop() async {
+    final c = _c;
+    _c = null;
+    playing.value = null;
+    if (c == null) return;
+    try {
+      await c.pause();
+    } catch (_) {}
+    try {
+      await c.dispose();
+    } catch (_) {}
+  }
+}

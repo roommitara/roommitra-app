@@ -7,7 +7,7 @@ import '../push_service.dart' show rootNavigatorKey;
 import '../strings.dart';
 import '../theme.dart';
 import 'ai_guide_chat.dart';
-import 'ai_guide_voice.dart';
+import 'ai_guide_audio.dart';
 import 'screen_tracker.dart';
 
 /// हर स्क्रीन के ऊपर तैरने वाला "Mitra AI" बटन (उँगली से कहीं भी खिसका सकते हैं)।
@@ -184,18 +184,17 @@ class _AiChatSheetState extends State<AiChatSheet> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
   final AiGuideChat _chat = AiGuideChat.instance;
-  final AiVoice _voice = AiVoice.instance;
-
-  /// इतने संदेश देखे जा चुके हैं (पुराने जवाब दोबारा नहीं बोले जाएँगे)
-  int _seen = 0;
+  final AiAudio _audio = AiAudio.instance;
 
   @override
   void initState() {
     super.initState();
-    _seen = _chat.messages.length;
-    _voice.load();
     _chat.addListener(_onChat);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _toBottom();
+      // चैट खाली (नई) हो तभी "नमस्ते, मैं Mitra हूँ" की आवाज़ बजे
+      if (mounted && _chat.messages.isEmpty) _audio.play(AiAudio.greeting);
+    });
   }
 
   @override
@@ -204,7 +203,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
     _input.dispose();
     _scroll.dispose();
     // शीट बंद होते ही आवाज़ भी बंद (पेड़ पूरी तरह हटने के बाद)
-    scheduleMicrotask(_voice.stop);
+    scheduleMicrotask(_audio.stop);
     super.dispose();
   }
 
@@ -212,23 +211,6 @@ class _AiChatSheetState extends State<AiChatSheet> {
     if (!mounted) return;
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
-    final n = _chat.messages.length;
-    if (n < _seen) {
-      _seen = n; // चैट साफ़ हुई
-      return;
-    }
-    if (n > _seen) {
-      _seen = n;
-      final last = _chat.messages.last;
-      if (!last.fromUser && !last.isError && _voice.auto.value) {
-        _speak(last.text);
-      }
-    }
-  }
-
-  Future<void> _speak(String text) async {
-    final note = await _voice.speak(text);
-    if (note != null && mounted) _chat.addNote(note);
   }
 
   void _toBottom() {
@@ -245,11 +227,38 @@ class _AiChatSheetState extends State<AiChatSheet> {
     return s.isEmpty ? 'unknown' : s;
   }
 
+  /// जिन तय सवालों का रिकॉर्ड किया हुआ जवाब है (हिंदी/English दोनों नाम)
+  String? _audioFor(String question) {
+    if (question == 'रूम कैसे अपलोड करूँ?' ||
+        question == 'How do I upload a room?') {
+      return AiAudio.qUpload;
+    }
+    return null;
+  }
+
+  /// सवाल-बटन दबा: रिकॉर्डिंग हो तो वही बजाओ, वरना AI से पूछो
+  void _onChip(String question) {
+    final a = _audioFor(question);
+    if (a == null) {
+      _send(question);
+      return;
+    }
+    if (_chat.sending) return;
+    _audio.stop();
+    _chat.addLocalAnswer(
+      question,
+      t('इस सवाल का जवाब आवाज़ में बज रहा है। रोकने या फिर से सुनने के लिए नीचे का बटन दबाएँ।',
+          'The answer to this question is playing as voice. Use the button below to stop or listen again.'),
+      a,
+    );
+    _audio.play(a);
+  }
+
   void _send([String? preset]) {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _chat.sending) return;
     _input.clear();
-    _voice.stop();
+    _audio.stop();
     _chat.send(text, _screen());
   }
 
@@ -292,7 +301,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
     }
   }
 
-  Widget _bubble(AiMsg m, double maxW) {
+  Widget _bubble(AiMsg m, double maxW, {String? audio}) {
     final Color bg;
     final Color fg;
     BoxBorder? border;
@@ -326,14 +335,14 @@ class _AiChatSheetState extends State<AiChatSheet> {
               m.text,
               style: TextStyle(color: fg, fontSize: 15, height: 1.35),
             ),
-            if (!m.fromUser && !m.isError)
+            if (audio != null)
               ValueListenableBuilder<String?>(
-                valueListenable: _voice.speaking,
+                valueListenable: _audio.playing,
                 builder: (context, current, _) {
-                  final on = current == m.text;
+                  final on = current == audio;
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => on ? _voice.stop() : _speak(m.text),
+                    onTap: () => on ? _audio.stop() : _audio.play(audio),
                     child: Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 2),
                       child: Row(
@@ -347,7 +356,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
                               color: AppColors.primary),
                           const SizedBox(width: 4),
                           Text(
-                            on ? t('रोकें', 'Stop') : t('सुनें', 'Listen'),
+                            on
+                                ? t('रोकें', 'Stop')
+                                : t('फिर से सुनें', 'Listen again'),
                             style: TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 13,
@@ -447,17 +458,6 @@ class _AiChatSheetState extends State<AiChatSheet> {
                             ],
                           ),
                         ),
-                        ValueListenableBuilder<bool>(
-                          valueListenable: _voice.auto,
-                          builder: (context, on, _) => IconButton(
-                            onPressed: () => _voice.setAuto(!on),
-                            icon: Icon(
-                                on
-                                    ? Icons.volume_up_rounded
-                                    : Icons.volume_off_rounded,
-                                color: on ? AppColors.primary : AppColors.muted),
-                          ),
-                        ),
                         if (msgs.isNotEmpty)
                           IconButton(
                             onPressed: _chat.sending ? null : _chat.clear,
@@ -494,14 +494,16 @@ class _AiChatSheetState extends State<AiChatSheet> {
                           return _bubble(
                             AiMsg(
                                 false,
-                                t('नमस्ते! मैं Mitra AI हूँ। मैं बताता हूँ कि RoomMitra ऐप में कौन सा बटन क्या करता है और कोई काम कैसे करें। नीचे से सवाल चुनें या अपना सवाल लिखें। जवाब मैं बोलकर भी सुनाऊँगा; आवाज़ ऊपर के स्पीकर बटन से बंद/चालू करें।',
-                                    'Hi! I am Mitra AI. I explain what each button does in RoomMitra and how to get things done. Pick a question below or type your own. I also read my replies aloud; use the speaker button at the top to turn the voice off or on.')),
+                                t('नमस्ते! मैं Mitra AI हूँ। मैं बताता हूँ कि RoomMitra ऐप में कौन सा बटन क्या करता है और कोई काम कैसे करें। नीचे से सवाल चुनें या अपना सवाल लिखें।',
+                                    'Hi! I am Mitra AI. I explain what each button does in RoomMitra and how to get things done. Pick a question below or type your own.')),
                             maxBubble,
+                            audio: AiAudio.greeting,
                           );
                         }
                         final idx = i - 1;
                         if (idx >= msgs.length) return _typing();
-                        return _bubble(msgs[idx], maxBubble);
+                        return _bubble(msgs[idx], maxBubble,
+                            audio: msgs[idx].audio);
                       },
                     ),
                   ),
@@ -525,7 +527,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
                             backgroundColor: AppColors.tint,
                             side: BorderSide(color: AppColors.border),
                             onPressed:
-                                _chat.sending ? null : () => _send(chips[i]),
+                                _chat.sending ? null : () => _onChip(chips[i]),
                           ),
                         );
                       },
