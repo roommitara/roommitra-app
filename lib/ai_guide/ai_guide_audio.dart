@@ -14,6 +14,9 @@ class AiAudio {
   /// सवाल "रूम कैसे अपलोड करूँ?" का रिकॉर्ड किया हुआ जवाब
   static const String qUpload = 'assets/audio/mitra_q_upload.mp3';
 
+  /// सवाल "यह स्क्रीन क्या करती है?" का रिकॉर्ड किया हुआ जवाब
+  static const String qScreen = 'assets/audio/mitra_q_screen.mp3';
+
   /// अभी जो आवाज़ बज रही है उसका asset path (कुछ नहीं बज रहा तो null)
   final ValueNotifier<String?> playing = ValueNotifier<String?>(null);
 

@@ -233,6 +233,10 @@ class _AiChatSheetState extends State<AiChatSheet> {
         question == 'How do I upload a room?') {
       return AiAudio.qUpload;
     }
+    if (question == 'यह स्क्रीन क्या करती है?' ||
+        question == 'What does this screen do?') {
+      return AiAudio.qScreen;
+    }
     return null;
   }
 
