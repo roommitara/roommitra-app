@@ -1,0 +1,228 @@
+{
+  "_how_to_edit": "Naya screen ya button judne par yahan sirf wahi likho jo app me SACH me hai. Mitra AI isi file se jawab deta hai. 'screens' ki key = Flutter class ka naam (lib/ai_guide/screen_tracker.dart ke kKnownScreens se milna chahiye). Har element ka format: 'Hindi label | English label: ye kya karta hai'. Badlav ke baad function dobara deploy karo.",
+  "app": {
+    "name": "RoomMitra",
+    "what": "Free app to find and list rooms, PG/hostels, flats and shops for rent in small towns of Himachal Pradesh (Sirmaur, Solan and Shimla districts). Tenants talk directly to the owner by phone call or WhatsApp. No broker, no commission.",
+    "login": "Only 'Continue with Google'. Browsing rooms works without login. Login is needed to contact an owner, add a listing, set alerts, report a room and use roommate profiles.",
+    "language": "Hindi and English. The language button is in the top header of the Login and Profile screens.",
+    "bottom_tabs": "Home | Search | List (round + button in the middle) | Favorites | Profile",
+    "rules": [
+      "There is no in-app chat, no booking, no visit request and no online payment. Tenants and owners talk by phone call or WhatsApp.",
+      "Every new listing is checked by the RoomMitra admin team before it becomes visible to everyone."
+    ]
+  },
+  "not_available_yet": [
+    "Search screen 'View on map' pill: shows a message that the map view will be added later.",
+    "Filter screen 'Distance' option: it is shown but does not change the results yet.",
+    "In-app chat, visit booking, ratings and online payment do not exist."
+  ],
+  "screens": {
+    "HomeScreen": {
+      "title": "Home",
+      "how_to_reach": "First tab 'Home'.",
+      "elements": [
+        "कमरा, PG, फ्लैट, दुकान खोजें... | Search for rooms, PG, flats, shops...: tap to open the Search tab.",
+        "Type tiles: सिंगल रूम | Single Room, डबल रूम | Double Room, PG / हॉस्टल | PG / Hostel, फ्लैट | Flat, दुकान | Shop, शेयरिंग | Sharing (opens the Find a Roommate screen), लड़कियाँ | Girls, लड़के | Boys: open the listing search for that type.",
+        "कमरे देखें | Explore Rooms: opens the Search tab.",
+        "प्रॉपर्टी जोड़ें | Add Property: opens the List tab to add your room.",
+        "आपके पास के कमरे | Rooms near you: shows rooms within 2 km of your phone location, with 'आप यहाँ हैं | You are here' and your area name. Needs location permission (button इजाज़त दें | Allow, or सेटिंग खोलें | Open settings). If none is near you, tap पूरे शहर के कमरे देखें | See rooms in the whole city.",
+        "हाल की लिस्टिंग | Recent Listings and सभी देखें | See all: newest rooms of the selected city.",
+        "लोकप्रिय शहर | Popular cities: tap Nahan, Paonta Sahib, Solan or Shimla to change the city."
+      ]
+    },
+    "SearchScreen": {
+      "title": "Search (खोजें)",
+      "how_to_reach": "Second tab 'Search'.",
+      "elements": [
+        "Search box: type area, colony or place name to find rooms.",
+        "फिल्टर | Filter: opens the Filter screen.",
+        "Sort menu: किराया (कम से ज्यादा) | Rent (low to high), किराया (ज्यादा से कम) | Rent (high to low), नए पहले | Newest first.",
+        "अलर्ट लगाओ | Set alert: saves your current search so you are notified when a new matching room is added (needs login). Seen under मेरे अलर्ट | My alerts.",
+        "मैप पर देखें | View on map: NOT working yet, only shows a message.",
+        "विवरण देखें | View details on a room card: opens the room details.",
+        "If nothing is found (कोई कमरा नहीं मिला | No rooms found): change the rent range, choose another area, or reduce filters; you can also set an alert."
+      ]
+    },
+    "FilterScreen": {
+      "title": "Filter (फ़िल्टर)",
+      "how_to_reach": "Search tab > फिल्टर | Filter.",
+      "elements": [
+        "किराया रेंज (प्रति माह) | Rent range (per month): slider for minimum and maximum rent.",
+        "स्थान | Location: type colony, area or locality name.",
+        "दूरी | Distance: shown but has no effect on results yet.",
+        "कमरों की संख्या | Number of rooms, प्रकार | Type, सुविधाएँ | Amenities (pick one or more).",
+        "अन्य विकल्प | Other options: केवल सत्यापित प्रॉपर्टी | Verified properties only, सुरक्षित महिला प्रॉपर्टी | Women-safe property, केवल मालिक से सीधे | Direct from owner only, लड़कियों के लिए | For girls, तुरंत उपलब्ध | Available immediately, कमर्शियल प्रॉपर्टी | Commercial property.",
+        "सभी फ़िल्टर हटाएं | Clear all filters: resets everything."
+      ]
+    },
+    "DetailScreen": {
+      "title": "Room details",
+      "how_to_reach": "Tap any room card.",
+      "elements": [
+        "Photos at the top: tap for सभी फोटो | All photos (full gallery).",
+        "Heart icon: save the room to Favorites.",
+        "WhatsApp पर शेयर करें | Share on WhatsApp: shares the room with a friend.",
+        "कमरा रिपोर्ट करें | Report room: opens the Report screen for fake or wrong listings.",
+        "विवरण | Description with और पढ़ें | Read more; सुविधाएँ | Facilities list.",
+        "लोकेशन और रास्ता | Location & Rasta: Google Maps पर देखें | View on Google Maps, 3D में देखें | View in 3D, रास्ता देखें (Navigate) | Rasta Dekhein (Navigate) open map or directions. The exact pin is the owner's building location.",
+        "कॉल करें | Call and WhatsApp करें | WhatsApp (bottom bar): contact the owner directly. Login is needed; if the owner has not given a number, a message says so."
+      ]
+    },
+    "FavoritesScreen": {
+      "title": "Favorites (पसंदीदा)",
+      "how_to_reach": "Fourth tab 'Favorites'.",
+      "elements": [
+        "Lists rooms you saved with the heart icon. Tap the heart on a room to save it.",
+        "कमरे खोजें | Search rooms: shown when the list is empty."
+      ]
+    },
+    "AddListingScreen": {
+      "title": "List your room (लिस्ट करें)",
+      "how_to_reach": "Round + button in the middle of the bottom bar, or 'Add Property' on Home.",
+      "elements": [
+        "1. कमरे की फोटो | Room photos: कैमरा से लें | Take with camera or गैलरी से चुनें | Choose from gallery. At least 1 and at most 12 photos. Suggested photos: main room, second angle, kitchen, bathroom, balcony/window, door, building outside, road nearby. सभी हटाएं | Remove all.",
+        "2. किराया | Rent (₹ per month): must be more than 0.",
+        "3. बिल्डिंग की लोकेशन | Building location: 'Meri Building ki Location Set Karo' uses GPS; 'Map pe adjust karein' opens the map to move the pin onto your building. Required.",
+        "कमरे के साथ क्या मिलेगा? | What comes with the room: tick facilities (optional).",
+        "4. आपका मोबाइल नंबर | Your mobile number: 10 digits, required.",
+        "अधिक जानकारी (वैकल्पिक) | More details (optional): room type, who it is for (boys/girls), title, city, area, number of rooms, deposit, area in sq ft, floor, description/rules, name, WhatsApp number, full address, nearby landmark.",
+        "रूम पोस्ट करें | Room Post Karein: sends the listing for admin review.",
+        "30 सेकंड में लिस्टिंग | 30-second listing / फॉर्म नहीं भरना? WhatsApp पर भेजें: opens WhatsApp to the RoomMitra team to help you list.",
+        "Login is needed when you post. One owner can keep at most 10 listings."
+      ]
+    },
+    "LocationPickerScreen": {
+      "title": "Property location (प्रॉपर्टी की लोकेशन)",
+      "how_to_reach": "From the List tab or Edit listing, tap the location button.",
+      "elements": [
+        "Search box: find an area, chowk or place (type at least 2 letters), tap खोजें | Search.",
+        "सैटेलाइट | Satellite / मैप | Map: switch the map view.",
+        "Move the map so the pin sits exactly on your building.",
+        "मेरी लोकेशन | My Location: jumps to your GPS location.",
+        "बिल्डिंग की लोकेशन सेव करें | Save building location: confirms the pin."
+      ]
+    },
+    "ListingSuccessScreen": {
+      "title": "Listing submitted",
+      "how_to_reach": "After posting a room.",
+      "elements": [
+        "Says the listing is under admin review; once approved tenants can see and contact you. Check the status in Profile > My listings.",
+        "होम पर जाएँ | Go to home."
+      ]
+    },
+    "ProfileScreen": {
+      "title": "Profile (प्रोफाइल)",
+      "how_to_reach": "Fifth tab 'Profile'.",
+      "elements": [
+        "Bell icon at the top: opens Notifications.",
+        "Language button at the top: switches Hindi and English.",
+        "मेरी लिस्टिंग | My listings: owner dashboard.",
+        "मेरे अलर्ट | My alerts: see, turn on/off or delete new-room alerts.",
+        "प्रोफाइल अपडेट करें | Update profile: change your name; tap the photo to change it.",
+        "जगह अपने आप चुनें | Auto-detect my city: ON = city follows your phone location; OFF = you choose the city yourself.",
+        "दोस्तों को बुलाएँ | Invite friends: share the RoomMitra link on WhatsApp.",
+        "सहायता और सपोर्ट | Help & support: FAQ and contact.",
+        "नियम और शर्तें | Terms & conditions: app terms and privacy policy.",
+        "लॉगआउट | Logout and खाता हटाएँ | Delete account (removes your profile, all your listings with photos, favourites, alerts and notifications permanently; you must tick that you understand).",
+        "एडमिन पैनल | Admin panel: only for admins."
+      ]
+    },
+    "MyListingsScreen": {
+      "title": "Owner dashboard (मालिक डैशबोर्ड)",
+      "how_to_reach": "Profile > मेरी लिस्टिंग | My listings.",
+      "elements": [
+        "Counts at the top: कुल लिस्टिंग | Total listings, सार्वजनिक | Live, किराये पर चढ़ी | Rented, लंबित | Pending, जल्द समाप्त होगी | Expiring Soon, छिपी / समाप्त | Hidden / Expired.",
+        "Each listing shows its status: सार्वजनिक (सक्रिय) | Active, अप्रूवल के लिए लंबित | Pending approval, किराये पर चढ़ गया | Rented, अस्वीकृत | Rejected, छिपी हुई | Hidden.",
+        "देखें | View: open the room page.",
+        "बदलें | Edit: change title, description, rent, deposit, location and facilities (photos cannot be changed here).",
+        "अभी खाली है (सक्रिय रखें) | Abhi Khali Hai (Keep Active): the room is still free; keeps it visible for 15 more days. Do this before it expires.",
+        "किराये पर चढ़ गया (छिपाएं) | Rent pe Lag Gaya (Hide): marks the room as rented and hides it from everyone. Asks 'किराये पर चढ़ गया?' to confirm; tap हाँ, चढ़ गया | Yes, rented.",
+        "फिर से लिस्ट करें | List again: puts a rented room back; it needs admin approval again.",
+        "दोबारा सक्रिय करें | Dobara Active Karein: reactivates an expired listing for 15 days.",
+        "हटाएं | Delete: removes the listing (asks to confirm).",
+        "नई लिस्टिंग जोड़ें | Add new listing."
+      ]
+    },
+    "EditRealListingScreen": {
+      "title": "Edit listing (लिस्टिंग बदलें)",
+      "how_to_reach": "Owner dashboard > बदलें | Edit.",
+      "elements": [
+        "Fields: शीर्षक | Title (at least 5 characters), विवरण | Description, किराया | Rent, सिक्योरिटी डिपॉजिट | Security deposit, facilities tick list.",
+        "नक्शे पर लोकेशन बदलें | Change location on map: new pin applies after you press सेव करें | Save."
+      ]
+    },
+    "MyAlertsScreen": {
+      "title": "My alerts (मेरे अलर्ट)",
+      "how_to_reach": "Profile > मेरे अलर्ट, or Search > मेरे अलर्ट.",
+      "elements": [
+        "Lists your saved searches. You can switch each on or off and delete it (हटाएँ | Delete).",
+        "Needs Google login."
+      ]
+    },
+    "NotificationsScreen": {
+      "title": "Notifications (नोटिफिकेशन)",
+      "how_to_reach": "Bell icon on the Profile screen.",
+      "elements": ["सब पढ़ा | Mark all read."]
+    },
+    "ReportScreen": {
+      "title": "Report a problem (समस्या की रिपोर्ट करें)",
+      "how_to_reach": "Room details > कमरा रिपोर्ट करें | Report room.",
+      "elements": [
+        "Choose a category, optionally describe the problem, then रिपोर्ट सबमिट करें | Submit report. Needs login. You can report a room only once. Our team reviews it. False reports can lead to action on your account."
+      ]
+    },
+    "RoommatesScreen": {
+      "title": "Find a Roommate (रूममेट खोजें)",
+      "how_to_reach": "Home > शेयरिंग | Sharing tile.",
+      "elements": [
+        "प्रोफाइल बनाएँ | Create profile: make your own roommate profile (needs login).",
+        "फ़िल्टर | Filters: city, area, roommate gender, what they are looking for, monthly budget; रीसेट | Reset, लागू करें | Apply.",
+        "Tap a profile card to open it and contact the person.",
+        "मेरी रूममेट प्रोफाइल | My roommate profile: your own profile; can show Paused, Expired or Hidden after reports."
+      ]
+    },
+    "RoommateFormScreen": {
+      "title": "Create / edit roommate profile",
+      "how_to_reach": "Roommates > प्रोफाइल बनाएँ, or Edit on your profile.",
+      "elements": [
+        "Required: name (2 to 60 characters), age (18 to 80), occupation, looking for, gender, preferred city, monthly budget (₹500 to ₹1,00,000), mobile number (10 digits).",
+        "Optional: photo, area, preferred roommate, habits, move-in date (within one year), short description, WhatsApp number.",
+        "प्रोफाइल पोस्ट करें | Post profile."
+      ]
+    },
+    "RoommateDetailScreen": {
+      "title": "Roommate profile",
+      "how_to_reach": "Tap a card on the Roommates screen.",
+      "elements": [
+        "Others: कॉल करें | Call, WhatsApp पर संपर्क करें | Contact on WhatsApp, रिपोर्ट करें | Report this profile.",
+        "Your own profile: प्रोफाइल बदलें | Edit profile, रोकें | Pause (hides it from others), फिर चालू करें | Resume, 30 दिन बढ़ाएँ | Extend 30 days (a profile stays live for 30 days), delete."
+      ]
+    },
+    "HelpScreen": {
+      "title": "Help & support",
+      "how_to_reach": "Profile > सहायता और सपोर्ट | Help & support.",
+      "elements": ["FAQ answers for tenants and owners, and a way to contact support on WhatsApp."]
+    },
+    "InviteScreen": {
+      "title": "Invite friends",
+      "how_to_reach": "Profile > दोस्तों को बुलाएँ | Invite friends.",
+      "elements": [
+        "WhatsApp पर भेजें | Send on WhatsApp and मैसेज कॉपी करें | Copy message."
+      ]
+    },
+    "LoginScreen": {
+      "title": "Login",
+      "how_to_reach": "Opens when an action needs login, or from Profile.",
+      "elements": ["Google से जारी रखें | Continue with Google: the only login method."]
+    }
+  },
+  "flows": {
+    "add_room": "List tab > add 1 to 12 photos > enter rent > set building location (GPS or move the pin) > enter your 10-digit mobile number > optionally fill more details > tap Room Post Karein. The listing goes to admin review (Pending). Track it in Profile > My listings.",
+    "room_expiry": "A live listing stays visible for 15 days. Before it expires tap 'Abhi Khali Hai (Keep Active)' in Profile > My listings to keep it 15 more days. After it expires, use 'Dobara Active Karein'.",
+    "mark_rented": "Profile > My listings > on the room tap 'Rent pe Lag Gaya (Hide)' > confirm 'Yes, rented'. The room disappears from public search. To show it again later use 'List again'; it needs admin approval again.",
+    "contact_owner": "Open a room > tap Call or WhatsApp in the bottom bar (login needed).",
+    "new_room_alert": "Search tab > set filters > tap 'Set alert'. Manage alerts in Profile > My alerts.",
+    "find_roommate": "Home > Sharing tile > Find a Roommate. Create your own profile, or filter and open profiles to call or WhatsApp.",
+    "delete_account": "Profile > Delete account > read the list > tick 'I understand this cannot be undone' > Delete forever."
+  }
+}
