@@ -4,6 +4,7 @@ import 'data.dart';
 import 'detail_screen.dart';
 import 'filter_screen.dart';
 import 'my_alerts_screen.dart';
+import 'rooms_map_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -386,10 +387,9 @@ class _SearchScreenState extends State<SearchScreen> {
           child: _pill(Icons.swap_vert, labels[_sort], arrow: true),
         ),
         GestureDetector(
-          onTap: () => showMsg(
-              context,
-              t('मैप वाला हिस्सा बाद में जुड़ेगा',
-                  'Map view will be added later')),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const RoomsMapScreen()),
+          ),
           child: _pill(Icons.map_outlined, t('मैप पर देखें', 'View on map')),
         ),
         GestureDetector(
