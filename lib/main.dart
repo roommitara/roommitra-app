@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'ai_guide/ai_guide_ui.dart';
+import 'ai_guide/screen_tracker.dart';
 import 'app_shell.dart';
 import 'data.dart';
 import 'login_screen.dart';
@@ -82,6 +84,15 @@ class _RoomMitraAppState extends State<RoomMitraApp> {
     return MaterialApp(
       title: 'RoomMitra',
       navigatorKey: rootNavigatorKey,
+      navigatorObservers: [AiScreenTracker.instance],
+      // हर स्क्रीन के ऊपर तैरता "Mitra AI" बटन (लॉगिन के बाद ही दिखता है)
+      builder: (context, child) => Stack(
+        fit: StackFit.expand,
+        children: [
+          if (child != null) child,
+          const AiGuideOverlay(),
+        ],
+      ),
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const SplashScreen(),

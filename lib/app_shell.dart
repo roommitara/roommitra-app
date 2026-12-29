@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'add_listing_screen.dart';
+import 'ai_guide/screen_tracker.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
 import 'notification_service.dart';
@@ -18,7 +19,18 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
-  void _go(int i) => setState(() => _index = i);
+  @override
+  void initState() {
+    super.initState();
+    // Mitra AI को बताओ कि अभी कौन सा टैब खुला है
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => AiScreenTracker.shellTab.value = _index);
+  }
+
+  void _go(int i) {
+    setState(() => _index = i);
+    AiScreenTracker.shellTab.value = i;
+  }
 
   Widget _navItem(
       int i, IconData icon, IconData activeIcon, String label,
