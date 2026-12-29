@@ -55,10 +55,20 @@ const MODELS = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash,gemini-2.5-fla
 
 type Ask = { ok: true; text: string } | { ok: false; code: string };
 
+// App 30 second me haar maan leta hai, isliye server 26 second ke andar sab kuch nipta deta hai.
+const TOTAL_MS = 26000;
+const FIRST_MODEL_MS = 9000; // pehla model dheema ho to jaldi doosre par jao
+
 async function askGemini(system: string, contents: unknown[]): Promise<Ask> {
-  for (const model of MODELS) {
+  const started = Date.now();
+  let lastCode = "ai_failed";
+  for (let mi = 0; mi < MODELS.length; mi++) {
+    const model = MODELS[mi];
     // Pehle "kam sochna" (tez aur sasta) maango; model ye field na samjhe to bina uske dobara.
     for (const withThinking of [true, false]) {
+      const left = TOTAL_MS - (Date.now() - started);
+      if (left < 3000) return { ok: false, code: lastCode };
+      const budget = mi < MODELS.length - 1 ? Math.min(FIRST_MODEL_MS, left) : left;
       let res: Response;
       try {
         res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -73,29 +83,43 @@ async function askGemini(system: string, contents: unknown[]): Promise<Ask> {
               ...(withThinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
             },
           }),
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(budget),
         });
       } catch (e) {
         console.error("gemini fetch error", model, String(e).slice(0, 120));
-        return { ok: false, code: "ai_timeout" };
+        lastCode = "ai_timeout";
+        break; // dheema ya net ki dikkat: agla model
       }
       const j = await res.json().catch(() => null);
       if (res.ok) {
         const { text, reason } = extractText(j);
-        if (text) return { ok: true, text };
+        if (text) {
+          console.log("gemini ok", model, Date.now() - started, "ms");
+          return { ok: true, text };
+        }
         console.error("gemini empty", model, reason);
         return { ok: false, code: reason === "MAX_TOKENS" ? "ai_too_long" : "ai_empty" };
       }
       const msg = String(j?.error?.message ?? "").slice(0, 200);
       console.error("gemini error", model, res.status, withThinking, msg);
       if (res.status === 400 && withThinking && /thinking/i.test(msg)) continue; // bina thinking ke dobara
-      if (res.status === 404 || (res.status === 400 && /model/i.test(msg))) break; // agla model
-      if (res.status === 429) return { ok: false, code: "ai_busy" };
       if (res.status === 401 || res.status === 403) return { ok: false, code: "ai_not_configured" };
+      if (res.status === 404 || (res.status === 400 && /model/i.test(msg))) {
+        lastCode = "ai_failed";
+        break; // ye model nahi mila: agla
+      }
+      if (res.status === 429) {
+        lastCode = "ai_busy";
+        break; // is model ki limit: agla model
+      }
+      if (res.status >= 500) {
+        lastCode = "ai_overloaded";
+        break; // Google par bheed: agla model
+      }
       return { ok: false, code: "ai_failed" };
     }
   }
-  return { ok: false, code: "ai_failed" };
+  return { ok: false, code: lastCode };
 }
 
 Deno.serve(async (req) => {
