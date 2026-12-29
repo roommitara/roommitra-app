@@ -17,6 +17,9 @@ class AiAudio {
   /// सवाल "यह स्क्रीन क्या करती है?" का रिकॉर्ड किया हुआ जवाब
   static const String qScreen = 'assets/audio/mitra_q_screen.mp3';
 
+  /// सवाल "रूम कैसे खोजूँ?" का रिकॉर्ड किया हुआ जवाब
+  static const String qSearch = 'assets/audio/mitra_q_search.mp3';
+
   /// अभी जो आवाज़ बज रही है उसका asset path (कुछ नहीं बज रहा तो null)
   final ValueNotifier<String?> playing = ValueNotifier<String?>(null);
 

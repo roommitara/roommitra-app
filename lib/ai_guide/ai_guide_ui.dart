@@ -237,6 +237,10 @@ class _AiChatSheetState extends State<AiChatSheet> {
         question == 'What does this screen do?') {
       return AiAudio.qScreen;
     }
+    if (question == 'रूम कैसे खोजूँ?' ||
+        question == 'How do I search for a room?') {
+      return AiAudio.qSearch;
+    }
     return null;
   }
 
