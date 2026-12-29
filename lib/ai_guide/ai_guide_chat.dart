@@ -10,7 +10,14 @@ class AiMsg {
   final bool fromUser;
   final String text;
   final bool isError;
-  const AiMsg(this.fromUser, this.text, {this.isError = false});
+
+  /// रिकॉर्ड की हुई आवाज़ का asset (हो तो संदेश के नीचे सुनने/रोकने का बटन दिखता है)
+  final String? audio;
+
+  /// true = यह संदेश फोन में ही बना (रिकॉर्ड किया हुआ जवाब); AI को नहीं भेजा जाता
+  final bool local;
+  const AiMsg(this.fromUser, this.text,
+      {this.isError = false, this.audio, this.local = false});
 }
 
 /// Mitra AI की चैट (सिर्फ फोन की मेमोरी में; ऐप बंद होते ही मिट जाती है)
@@ -23,6 +30,14 @@ class AiGuideChat extends ChangeNotifier {
 
   final List<AiMsg> messages = <AiMsg>[];
   bool sending = false;
+
+  /// तय सवाल का रिकॉर्ड किया हुआ जवाब: सवाल और जवाब दोनों चैट में जुड़ते हैं, AI/इंटरनेट नहीं लगता
+  void addLocalAnswer(String question, String answer, String audio) {
+    if (sending) return;
+    messages.add(AiMsg(true, question, local: true));
+    messages.add(AiMsg(false, answer, audio: audio, local: true));
+    notifyListeners();
+  }
 
   void clear() {
     if (sending) return;
@@ -40,7 +55,7 @@ class AiGuideChat extends ChangeNotifier {
     final history = <Map<String, String>>[];
     for (var i = 0; i < messages.length; i++) {
       final m = messages[i];
-      if (m.isError) continue;
+      if (m.isError || m.local) continue;
       if (m.fromUser && i + 1 < messages.length && messages[i + 1].isError) {
         continue;
       }

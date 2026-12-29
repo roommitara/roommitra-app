@@ -11,6 +11,9 @@ class AiAudio {
   /// चैट खुलते ही बजने वाली "नमस्ते, मैं Mitra हूँ" वाली आवाज़
   static const String greeting = 'assets/audio/mitra_greeting.mp3';
 
+  /// सवाल "रूम कैसे अपलोड करूँ?" का रिकॉर्ड किया हुआ जवाब
+  static const String qUpload = 'assets/audio/mitra_q_upload.mp3';
+
   /// अभी जो आवाज़ बज रही है उसका asset path (कुछ नहीं बज रहा तो null)
   final ValueNotifier<String?> playing = ValueNotifier<String?>(null);
 

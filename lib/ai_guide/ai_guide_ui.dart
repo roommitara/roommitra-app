@@ -227,6 +227,33 @@ class _AiChatSheetState extends State<AiChatSheet> {
     return s.isEmpty ? 'unknown' : s;
   }
 
+  /// जिन तय सवालों का रिकॉर्ड किया हुआ जवाब है (हिंदी/English दोनों नाम)
+  String? _audioFor(String question) {
+    if (question == 'रूम कैसे अपलोड करूँ?' ||
+        question == 'How do I upload a room?') {
+      return AiAudio.qUpload;
+    }
+    return null;
+  }
+
+  /// सवाल-बटन दबा: रिकॉर्डिंग हो तो वही बजाओ, वरना AI से पूछो
+  void _onChip(String question) {
+    final a = _audioFor(question);
+    if (a == null) {
+      _send(question);
+      return;
+    }
+    if (_chat.sending) return;
+    _audio.stop();
+    _chat.addLocalAnswer(
+      question,
+      t('इस सवाल का जवाब आवाज़ में बज रहा है। रोकने या फिर से सुनने के लिए नीचे का बटन दबाएँ।',
+          'The answer to this question is playing as voice. Use the button below to stop or listen again.'),
+      a,
+    );
+    _audio.play(a);
+  }
+
   void _send([String? preset]) {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _chat.sending) return;
@@ -475,7 +502,8 @@ class _AiChatSheetState extends State<AiChatSheet> {
                         }
                         final idx = i - 1;
                         if (idx >= msgs.length) return _typing();
-                        return _bubble(msgs[idx], maxBubble);
+                        return _bubble(msgs[idx], maxBubble,
+                            audio: msgs[idx].audio);
                       },
                     ),
                   ),
@@ -499,7 +527,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
                             backgroundColor: AppColors.tint,
                             side: BorderSide(color: AppColors.border),
                             onPressed:
-                                _chat.sending ? null : () => _send(chips[i]),
+                                _chat.sending ? null : () => _onChip(chips[i]),
                           ),
                         );
                       },
