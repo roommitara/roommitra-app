@@ -29,7 +29,7 @@
 <body>
 <main>
   <h1>RoomMitra</h1>
-  <p class="muted">Privacy Policy · गोपनीयता नीति &nbsp;|&nbsp; Last updated / आखिरी बदलाव: 27 December 2026</p>
+  <p class="muted">Privacy Policy · गोपनीयता नीति &nbsp;|&nbsp; Last updated / आखिरी बदलाव: 29 December 2026</p>
   <p class="nav"><a href="#en">English</a><a href="#hi">हिंदी</a><a href="delete-account.html">Delete account / खाता हटाएँ</a></p>
 
   <!-- ===================== ENGLISH ===================== -->
@@ -46,6 +46,7 @@
       <li><b>Your activity.</b> Rooms you mark as favourite, reports you file about a listing (reason and details), room alerts you set (city, area, maximum rent, room type), notifications sent to you, and which listings you open (used to show owners how many people viewed their room).</li>
       <li><b>Device information for notifications.</b> A push-notification token for your phone (Firebase Cloud Messaging), the city you selected and your language.</li>
       <li><b>Location (optional).</b> If you allow location access, your phone's location is used to show how far a room is from you, to show rooms within 2 km of you, to show the name of your area ("You are in…") and to help owners place the pin on the map. The distance and the 2 km check are worked out on your phone. To find the name of your area, your coordinates are sent through our server to the Google Geocoding service; our server does not save them in our database and we do not keep a history of your location. When an owner uses the current location (or moves the map pin), the pin coordinates are saved with the listing and are sent through our server to the Google Places/Geocoding service to find the address and area name.</li>
+      <li><b>Questions you ask Mitra AI (optional).</b> If you use the in-app help assistant, the text of your question, the last few messages of that chat, the name of the screen you are on and your language are sent through our server to Google's Gemini AI service, which writes the answer. Please do not type phone numbers, addresses or other personal details. We do not save these chats in our database (the chat stays only in your phone's memory and is cleared when you close the app); we keep only a count of how many questions you asked, to apply usage limits. AI answers can be wrong.</li>
       <li><b>Technical data.</b> Like any internet service, our service providers receive your IP address and basic request logs when the app connects to them.</li>
     </ul>
     <p>The app does <b>not</b> contain advertising or third-party analytics tools, and we do not sell your information.</p>
@@ -75,6 +76,7 @@
     <ul>
       <li><b>Supabase</b> – database, login, file storage and server functions (servers in Mumbai, India).</li>
       <li><b>Google</b> – Google Sign-In, Firebase Cloud Messaging (push notifications) and Google Places/Geocoding (address search, called through our server so that our key stays private).</li>
+      <li><b>Google Gemini API</b> – the AI service behind Mitra AI, called through our server so that our key stays private. Depending on the type of Google service used, Google may use the text it receives to improve its products, so never type personal information into Mitra AI.</li>
       <li><b>Map providers</b> – OpenStreetMap, OpenFreeMap and Esri (satellite images). They receive your IP address and the map area you are viewing.</li>
       <li><b>Other apps you open yourself</b> – phone dialler, WhatsApp, Google Maps and the share sheet open only when you tap their buttons and follow their own privacy policies.</li>
     </ul>
@@ -128,6 +130,7 @@
       <li><b>आपकी गतिविधि।</b> आपके पसंदीदा कमरे, किसी लिस्टिंग पर की गई रिपोर्ट (कारण और विवरण), आपके लगाए हुए रूम अलर्ट (शहर, इलाका, अधिकतम किराया, कमरे का प्रकार), आपको भेजी गई नोटिफिकेशन, और आपने कौन सी लिस्टिंग खोली (ताकि मालिक को पता चले कि कितने लोगों ने कमरा देखा)।</li>
       <li><b>नोटिफिकेशन के लिए फ़ोन की जानकारी।</b> आपके फ़ोन का push-नोटिफिकेशन टोकन (Firebase Cloud Messaging), चुना हुआ शहर और भाषा।</li>
       <li><b>लोकेशन (वैकल्पिक)।</b> अगर आप लोकेशन की अनुमति दें तो फ़ोन की लोकेशन से कमरा आपसे कितनी दूर है यह दिखाया जाता है, आपके 2 km के अंदर के कमरे दिखाए जाते हैं, "आप यहाँ हैं" में आपके इलाके का नाम दिखाया जाता है और मालिक को नक्शे पर पिन लगाने में मदद मिलती है। दूरी और 2 km की जाँच आपके फ़ोन में ही होती है। इलाके का नाम पता करने के लिए आपके निर्देशांक हमारे सर्वर के ज़रिए Google Geocoding सेवा को भेजे जाते हैं; हमारा सर्वर उन्हें अपने डेटाबेस में सेव नहीं करता और हम आपकी लोकेशन का इतिहास नहीं रखते। जब मालिक मौजूदा लोकेशन इस्तेमाल करता है (या पिन हिलाता है), तो पिन के निर्देशांक लिस्टिंग के साथ सेव होते हैं और हमारे सर्वर के ज़रिए Google Places/Geocoding सेवा को भेजे जाते हैं ताकि पता और इलाके का नाम मिल सके।</li>
+      <li><b>Mitra AI से पूछे गए सवाल (वैकल्पिक)।</b> अगर आप ऐप के मदद-सहायक का इस्तेमाल करें तो आपका सवाल, उस चैट के पिछले कुछ संदेश, आप किस स्क्रीन पर हैं उसका नाम और आपकी भाषा हमारे सर्वर के ज़रिए Google की Gemini AI सेवा को भेजे जाते हैं, जो जवाब बनाती है। कृपया फोन नंबर, पता या कोई निजी जानकारी न लिखें। ये चैट हम अपने डेटाबेस में सेव नहीं करते (चैट सिर्फ आपके फ़ोन की मेमोरी में रहती है और ऐप बंद करने पर मिट जाती है); हम सिर्फ यह गिनती रखते हैं कि आपने कितने सवाल पूछे, ताकि इस्तेमाल पर सीमा लगाई जा सके। AI के जवाब गलत हो सकते हैं।</li>
       <li><b>तकनीकी जानकारी।</b> हर इंटरनेट सेवा की तरह, जब ऐप हमारे सेवा-प्रदाताओं से जुड़ता है तो उन्हें आपका IP पता और सामान्य रिक्वेस्ट लॉग मिलते हैं।</li>
     </ul>
     <p>ऐप में <b>कोई विज्ञापन या तीसरे पक्ष का analytics टूल नहीं</b> है, और हम आपकी जानकारी बेचते नहीं हैं।</p>
@@ -157,6 +160,7 @@
     <ul>
       <li><b>Supabase</b> – डेटाबेस, लॉगिन, फाइल स्टोरेज और सर्वर फ़ंक्शन (सर्वर मुंबई, भारत में)।</li>
       <li><b>Google</b> – Google Sign-In, Firebase Cloud Messaging (push नोटिफिकेशन) और Google Places/Geocoding (पता खोजने के लिए, हमारे सर्वर के ज़रिए ताकि हमारी चाबी गुप्त रहे)।</li>
+      <li><b>Google Gemini API</b> – Mitra AI के पीछे की AI सेवा, हमारे सर्वर के ज़रिए बुलाई जाती है ताकि हमारी चाबी गुप्त रहे। Google की सेवा के प्रकार के अनुसार Google को मिला लिखा हुआ टेक्स्ट अपने प्रोडक्ट सुधारने में इस्तेमाल हो सकता है, इसलिए Mitra AI में कभी निजी जानकारी न लिखें।</li>
       <li><b>नक्शे की सेवाएँ</b> – OpenStreetMap, OpenFreeMap और Esri (सैटेलाइट तस्वीरें)। इन्हें आपका IP पता और वह नक्शे का हिस्सा मिलता है जो आप देख रहे हैं।</li>
       <li><b>आपके खोले हुए दूसरे ऐप</b> – फ़ोन डायलर, WhatsApp, Google Maps और शेयर मेनू तभी खुलते हैं जब आप उनके बटन दबाते हैं, और उन पर उनकी अपनी गोपनीयता नीति लागू होती है।</li>
     </ul>
