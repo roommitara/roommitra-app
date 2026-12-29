@@ -12,8 +12,7 @@
     ],
     "mitra_ai": [
       "Mitra AI is the round floating button on the screens after login (you can drag it anywhere). It explains how to use RoomMitra; it can only explain, it cannot change anything.",
-      "Voice reply: Mitra AI reads its answers aloud. The speaker icon at the top of the chat turns the automatic voice on or off, and every answer has a Listen / Stop button (सुनें / रोकें) to hear it again or stop it.",
-      "For Hindi voice the phone needs a Hindi text-to-speech voice (phone Settings > Text-to-speech > install the Google Hindi voice). If it is missing, the chat shows a note.",
+      "When a new chat opens, Mitra plays a short recorded voice greeting. The button under the greeting (रोकें / फिर से सुनें) stops it or plays it again. Typed questions get text answers only; Mitra does not read answers aloud.",
       "The chat is kept only in the phone's memory and is cleared when the app is closed. The trash icon clears it earlier."
     ]
   },

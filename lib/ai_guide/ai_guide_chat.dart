@@ -24,13 +24,6 @@ class AiGuideChat extends ChangeNotifier {
   final List<AiMsg> messages = <AiMsg>[];
   bool sending = false;
 
-  /// चैट में एक छोटा नोट जोड़ो (जैसे "फोन में हिंदी आवाज़ नहीं है")। यह AI को नहीं भेजा जाता।
-  void addNote(String text) {
-    if (messages.isNotEmpty && messages.last.text == text) return;
-    messages.add(AiMsg(false, text, isError: true));
-    notifyListeners();
-  }
-
   void clear() {
     if (sending) return;
     messages.clear();
