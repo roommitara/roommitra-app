@@ -34,6 +34,15 @@ class _RoomsMapScreenState extends State<RoomsMapScreen> {
   /// नक्शे के विकल्प सिर्फ एक बार बनते हैं (पिन दबाने पर नक्शे की नज़र अपनी जगह रहे)
   MapOptions? _opts;
 
+  @override
+  void initState() {
+    super.initState();
+    // कमरे अभी लोड न हुए हों तो लोड करो (Home पर आम तौर पर पहले ही लोड हो चुके होते हैं)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!listingsStore.loaded && !listingsStore.loading) listingsStore.load();
+    });
+  }
+
   /// नक्शे पर दिखने लायक कमरे: मंज़ूर, उपलब्ध, और मालिक ने जगह तय की हो
   List<Listing> _rooms() {
     return listingsStore.items
