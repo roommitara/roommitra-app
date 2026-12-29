@@ -97,8 +97,14 @@ const List<_Sec> _privacy = [
   _Sec(
     'जानकारी साझा करना',
     'Sharing information',
-    'हम आपकी जानकारी बेचते नहीं हैं और ऐप में कोई विज्ञापन नहीं है। ऐप चलाने के लिए ये सेवाएँ इस्तेमाल होती हैं: Supabase (डेटा, लॉगिन, फोटो स्टोरेज), Google (लॉगिन, नोटिफिकेशन, पता खोज) और नक्शे की सेवाएँ (OpenStreetMap, OpenFreeMap, Esri)। कानून के तहत माँगे जाने पर जानकारी दी जा सकती है।',
-    'We do not sell your information and the app has no ads. These services are used to run the app: Supabase (data, login, photo storage), Google (sign-in, notifications, address search) and map services (OpenStreetMap, OpenFreeMap, Esri). Information may be given when required by law.',
+    'हम आपकी जानकारी बेचते नहीं हैं और ऐप में कोई विज्ञापन नहीं है। ऐप चलाने के लिए ये सेवाएँ इस्तेमाल होती हैं: Supabase (डेटा, लॉगिन, फोटो स्टोरेज), Google (लॉगिन, नोटिफिकेशन, पता खोज, Mitra AI के लिए Gemini) और नक्शे की सेवाएँ (OpenStreetMap, OpenFreeMap, Esri)। कानून के तहत माँगे जाने पर जानकारी दी जा सकती है।',
+    'We do not sell your information and the app has no ads. These services are used to run the app: Supabase (data, login, photo storage), Google (sign-in, notifications, address search, Gemini for Mitra AI) and map services (OpenStreetMap, OpenFreeMap, Esri). Information may be given when required by law.',
+  ),
+  _Sec(
+    'Mitra AI (मदद करने वाला सहायक)',
+    'Mitra AI (help assistant)',
+    'Mitra AI सिर्फ ऐप चलाना समझाता है। जब आप उससे कुछ पूछते हैं तो आपका सवाल, उस चैट के पिछले कुछ संदेश, आप किस स्क्रीन पर हैं उसका नाम और आपकी भाषा हमारे सर्वर के ज़रिए Google की Gemini AI सेवा को जवाब बनाने के लिए भेजे जाते हैं। इसलिए फोन नंबर, पता या कोई निजी जानकारी न लिखें। Google की सेवा के प्रकार के अनुसार वह इस लिखे हुए को अपनी सेवाएँ सुधारने में इस्तेमाल कर सकता है। चैट हमारे डेटाबेस में सेव नहीं होती; वह सिर्फ आपके फोन की मेमोरी में रहती है और ऐप बंद करने पर मिट जाती है। हम सिर्फ यह गिनती रखते हैं कि आपने कितने सवाल पूछे (सीमा लगाने के लिए)। AI के जवाब गलत हो सकते हैं।',
+    'Mitra AI only explains how to use the app. When you ask it something, your question, the last few messages of that chat, the name of the screen you are on and your language are sent through our server to Google\'s Gemini AI service to write the answer. So please do not type phone numbers, addresses or any personal details. Depending on the type of Google service, Google may use the text to improve its services. The chat is not saved in our database; it stays only in your phone\'s memory and is cleared when you close the app. We keep only a count of how many questions you asked (to apply limits). AI answers can be wrong.',
   ),
   _Sec(
     'फोटो',
