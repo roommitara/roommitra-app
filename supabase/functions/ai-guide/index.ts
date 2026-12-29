@@ -102,9 +102,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "bad_request" }, 405);
   try {
-    if (!KEY) return json({ error: "ai_not_configured" }, 503);
     const uid = userIdFrom(req);
     if (!uid) return json({ error: "login required" }, 401);
+    if (!KEY) return json({ error: "ai_not_configured" }, 503);
 
     let b: Record<string, unknown>;
     try {
