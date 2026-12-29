@@ -26,6 +26,21 @@ jobs:
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application#' out/android/app/src/main/AndroidManifest.xml
           grep -n "uses-permission" out/android/app/src/main/AndroidManifest.xml
+      - name: Allow text-to-speech (Android 11+ needs this <queries> entry)
+        run: |
+          python3 - << 'PYEOF'
+          p = 'out/android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          intent = '<intent><action android:name="android.intent.action.TTS_SERVICE"/></intent>'
+          if 'TTS_SERVICE' not in s:
+              if '<queries>' in s:
+                  s = s.replace('<queries>', '<queries>' + intent, 1)
+              else:
+                  s = s.replace('<application', '<queries>' + intent + '</queries>\n    <application', 1)
+          open(p, 'w').write(s)
+          PYEOF
+          grep -c "TTS_SERVICE" out/android/app/src/main/AndroidManifest.xml
+          test "$(grep -c 'TTS_SERVICE' out/android/app/src/main/AndroidManifest.xml)" = 1
       - name: Add Google login deep link
         run: |
           python3 - << 'PYEOF'
