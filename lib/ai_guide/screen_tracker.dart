@@ -61,6 +61,9 @@ class AiScreenTracker extends NavigatorObserver {
   /// AppShell में अभी कौन सा टैब खुला है (0 = Home ... 4 = Profile)
   static final ValueNotifier<int> shellTab = ValueNotifier<int>(0);
 
+  /// Mitra AI किसी टैब पर जाने को कहे (जैसे खोज का नतीजा दिखाने के लिए 1); AppShell इसे सुनकर टैब बदलता है
+  static final ValueNotifier<int?> tabRequest = ValueNotifier<int?>(null);
+
   /// अभी की स्क्रीन का नाम ('' = अभी पता नहीं)
   final ValueNotifier<String> current = ValueNotifier<String>('');
 

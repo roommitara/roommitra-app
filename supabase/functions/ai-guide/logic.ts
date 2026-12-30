@@ -53,6 +53,7 @@ export function buildSystemPrompt(
   screen: string,
   lang: "hi" | "en",
   rooms?: OwnerRoom[] | "unavailable",
+  opts?: { search?: boolean; desc?: boolean },
 ): string {
   const { _how_to_edit: _ignored, ...kbBody } = kb as Record<string, unknown>;
   const screens = (kbBody.screens ?? {}) as Record<string, unknown>;
@@ -79,6 +80,8 @@ export function buildSystemPrompt(
     "APP KNOWLEDGE (JSON):",
     JSON.stringify(kbBody),
     ...(rooms === undefined ? [] : ["", roomsBlock(rooms)]),
+    ...(opts?.search ? ["", searchBlock()] : []),
+    ...(opts?.desc ? ["", descBlock()] : []),
   ].join("\n");
 }
 
@@ -230,6 +233,131 @@ export function confirmText(r: OwnerRoom, action: RoomAction, lang: "hi" | "en")
   return hi
     ? `क्या आप "${t}" (${place}, ₹${rent}) को फिर से लिस्ट करना चाहते हैं?\nनीचे "हाँ, फिर से लिस्ट करो" दबाने पर यह कमरा एडमिन की मंज़ूरी (pending) में जाएगा। मंज़ूरी मिलने तक यह सबको नहीं दिखेगा।`
     : `Do you want to list "${t}" (${place}, ₹${rent}) again?\nIf you tap "Yes, list again" below, this room goes back to admin approval. It will not show to everyone until it is approved.`;
+}
+
+// ---- Khoj apne shabdon me: AI sirf khoj ka FILTER sujhata hai; natije app dikhati hai (user "खोज दिखाओ" dabaye) ----
+
+export const SEARCH_CITIES: string[] = [
+  "Bagthan", "Banethi", "Dadahu", "Dhaula Kuan", "Haripurdhar", "Kaffota", "Kala Amb", "Kamrau", "Majra", "Nahan",
+  "Naina Tikkar", "Narag", "Nohradhar", "Paonta Sahib", "Rajban", "Rajgarh", "Ronhat", "Sangrah", "Sarahan (Pachhad)",
+  "Sataun", "Shillai", "Solan", "Arki", "Baddi", "Barotiwala", "Kandaghat", "Kasauli", "Nalagarh", "Parwanoo",
+  "Shimla", "Chirgaon", "Chopal", "Jubbal", "Kotkhai", "Narkanda", "Rampur Bushahr", "Rohru", "Sunni", "Theog",
+];
+export const SEARCH_KINDS: Record<string, [string, string]> = {
+  pg_hostel: ["PG / हॉस्टल", "PG / Hostel"],
+  single_room: ["सिंगल रूम", "Single Room"],
+  double_room: ["डबल रूम", "Double Room"],
+  flat: ["फ्लैट", "Flat"],
+  shop: ["दुकान", "Shop"],
+  sharing: ["शेयरिंग (रूम पार्टनर)", "Sharing (room partner)"],
+  girls_boys: ["लड़कियाँ / लड़के", "Girls / Boys"],
+};
+// Filter screen ka slider: 1000 se 25000, 500 ke kadam (25000 = "25,000+", yani upar ki seema nahi)
+export const RENT_MIN = 1000;
+export const RENT_MAX = 25000;
+
+export type SearchSpec = { city?: string; kind?: string; min_rent?: number; max_rent?: number; rooms?: number };
+
+const SEARCH_WORDS = mk([
+  "chahiye", "chahie", "chaiye", "chahiey", "dhund", "dhoondh", "khoj", "search", "find", "dikha", "show\\s*me",
+  "looking\\s*for", "need\\s*a", "want\\s*a", "sasta", "cheap", "(hazar|hajar|k|\\d)\\s*(tak|se\\s*kam|ke\\s*andar|ke\\s*ander|under)",
+  "under\\s*\\d", "below\\s*\\d", "rs\\.?\\s*\\d", "₹\\s*\\d",
+  "चाहिए", "चाहिये", "ढूँढ", "ढूंढ", "खोज", "दिखा", "सस्ता", "तक\\s*का", "के\\s*अंदर", "(हज़ार|हजार)\\s*तक",
+]);
+export const searchIntent = (message: string, history: Turn[]): boolean => userMentions(SEARCH_WORDS, message, history);
+
+function searchBlock(): string {
+  return [
+    "ROOM SEARCH HELP (extends your JOB; applies only when the user asks you to FIND or SHOW rooms, not for how-to questions):",
+    "S1. If the user describes the room they want, answer with ONLY one marker and nothing else: [[SEARCH:{...}]] where {...} is JSON with only the keys you are sure about: \"city\" (exactly one of: " + SEARCH_CITIES.join(", ") + "), \"kind\" (one of: " + Object.keys(SEARCH_KINDS).join(", ") + "), \"min_rent\" and \"max_rent\" (monthly rent in rupees, whole numbers), \"rooms\" (1 to 4, the number of rooms, mainly for flats). No other keys.",
+    "S2. kind meanings: pg_hostel = PG or hostel; single_room = single room; double_room = double room; flat = flat or BHK; shop = shop, dukaan or commercial space; sharing = sharing or room partner; girls_boys = rooms for girls or for boys.",
+    "S3. If the user does not name a city, leave out \"city\" (the app keeps the city that is selected now). Never guess a city that is not in the list. You cannot see the room list, so never claim that rooms exist or do not exist; the app shows the results after the user taps a button.",
+    "S4. If the request is too vague to build any filter, ask ONE short question instead and add no marker.",
+  ].join("\n");
+}
+
+// Jawab me se [[SEARCH:{json}]] nikalo aur sakht jaanch karo. Galat/anjaan cheez chhod do; kuch bhi sahi na bache to null.
+export function parseSearch(text: string): SearchSpec | null {
+  const m = /\[\[\s*SEARCH\s*:\s*(\{[^\[\]]*\})\s*\]\]/i.exec(text);
+  if (!m) return null;
+  let raw: Record<string, unknown>;
+  try {
+    const j = JSON.parse(m[1]);
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    raw = j as Record<string, unknown>;
+  } catch (_) {
+    return null;
+  }
+  const out: SearchSpec = {};
+  if (typeof raw.city === "string") {
+    const c = SEARCH_CITIES.find((x) => x.toLowerCase() === (raw.city as string).trim().toLowerCase());
+    if (c) out.city = c;
+  }
+  if (typeof raw.kind === "string" && Object.prototype.hasOwnProperty.call(SEARCH_KINDS, raw.kind.trim())) out.kind = raw.kind.trim();
+  const snap = (v: unknown): number | null => {
+    const n = typeof v === "number" ? v : typeof v === "string" && /^\d{3,6}$/.test(v.trim()) ? Number(v) : NaN;
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.min(RENT_MAX, Math.max(RENT_MIN, Math.round(n / 500) * 500));
+  };
+  let lo = snap(raw.min_rent);
+  let hi = snap(raw.max_rent);
+  if (lo !== null && hi !== null && lo > hi) [lo, hi] = [hi, lo];
+  if (lo !== null && lo > RENT_MIN) out.min_rent = lo;
+  if (hi !== null && hi < RENT_MAX) out.max_rent = hi;
+  const r = typeof raw.rooms === "number" ? raw.rooms : NaN;
+  if (Number.isInteger(r) && r >= 1 && r <= 4) out.rooms = r;
+  return Object.keys(out).length ? out : null;
+}
+
+// "Khoj taiyaar" ka sawal/line (model ka likha nahi, hamara tay shabd).
+export function searchText(spec: SearchSpec, lang: "hi" | "en"): string {
+  const hi = lang === "hi";
+  const parts: string[] = [];
+  if (spec.city) parts.push(spec.city);
+  if (spec.kind) parts.push(SEARCH_KINDS[spec.kind][hi ? 0 : 1]);
+  if (spec.rooms) parts.push(hi ? `${spec.rooms} कमरे` : `${spec.rooms} room(s)`);
+  if (spec.min_rent && spec.max_rent) parts.push(`₹${spec.min_rent}–₹${spec.max_rent}`);
+  else if (spec.max_rent) parts.push(hi ? `₹${spec.max_rent} तक` : `up to ₹${spec.max_rent}`);
+  else if (spec.min_rent) parts.push(hi ? `₹${spec.min_rent} से ऊपर` : `from ₹${spec.min_rent}`);
+  const what = parts.join(" · ");
+  return hi
+    ? `यह खोज तैयार है: ${what}\nनीचे "खोज दिखाओ" दबाइए, खोज स्क्रीन पर कमरे दिखेंगे।`
+    : `Search ready: ${what}\nTap "Show results" below to see the rooms on the Search screen.`;
+}
+
+// ---- Description likhwana: AI sirf likh kar deta hai; user dekh ke khud copy/paste karta hai ----
+
+export const MAX_DESC = 450; // Add Room ke "विवरण / नियम" box me 500 akshar hi aate hain
+
+const DESC_WORDS = mk([
+  "descri", "vivaran", "vivran", "likh\\s*(do|de|dena|kar|ke|na|o)\\b", "likhwa", "write\\b", "caption", "bio\\b",
+  "विवरण", "डिस्क्रिप्शन", "लिख\\s*(दो|दे|देना|कर|के|ना|ो)", "लिखवा", "वर्णन",
+]);
+export const descIntent = (message: string, history: Turn[]): boolean => userMentions(DESC_WORDS, message, history);
+
+function descBlock(): string {
+  return [
+    "DESCRIPTION WRITER (extends your JOB; applies only when the user wants help writing the description of THEIR room listing):",
+    "D1. Write only from facts the user gave in this chat. Never invent facilities, rules, rent, distances or nearby places. If the user gave almost no facts (for example only \"description likh do\"), ask ONE short question listing what you need (room type, area, rent, facilities such as water, electricity, wifi, attached bathroom, and any rules) and write nothing yet.",
+    "D2. When you can write it: one short friendly line, then the description between [[DESC]] and [[/DESC]]: 2 to 4 short sentences, at most 400 characters, plain text (no markdown, no emojis), in the user's language (Hindi in Devanagari for Hindi or Hinglish users, English if they wrote English).",
+    "D3. Never put a phone number, address, name or email in it, and never use claims such as verified, best, 100% safe or guaranteed.",
+    "D4. After the marker, add one short line: check the text, then copy it into the box \"विवरण / नियम | Description / Rules\" on the Add Room screen (they can edit it).",
+  ].join("\n");
+}
+
+// Jawab me se [[DESC]]...[[/DESC]] nikalo. Phone number jaisa kuch ho ya khali ho to description nahi maana jaata.
+export function parseDesc(text: string): { text: string; description: string | null } {
+  const m = /\[\[\s*DESC\s*\]\]([\s\S]*?)\[\[\s*\/\s*DESC\s*\]\]/i.exec(text);
+  if (!m) return { text, description: null };
+  const rest = text.replace(m[0], "\n");
+  let d = m[1].replace(/\[\[[^\]]*\]\]/g, " ").replace(/[*_`#>]+/g, "").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+  if (d.length > MAX_DESC) {
+    const cut = d.slice(0, MAX_DESC);
+    const stop = Math.max(cut.lastIndexOf("।"), cut.lastIndexOf("."));
+    d = (stop > MAX_DESC * 0.5 ? cut.slice(0, stop + 1) : cut).trim();
+  }
+  if (!d || /\d{10}/.test(d.replace(/[\s-]/g, "")) || /@/.test(d)) return { text: rest, description: null };
+  return { text: rest, description: d };
 }
 
 // Gemini ke jawab se text nikalo ("thought" wale hisse chhodkar).

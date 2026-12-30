@@ -9,8 +9,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import kb from "./app_knowledge_base.json" with { type: "json" };
 import {
-  actionAllowed, buildSystemPrompt, cleanText, confirmText, extractText, finalReply, MAX_MESSAGE, type OwnerRoom,
-  parseAction, pickScreen, roomIntent, roomState, sanitizeHistory, toContents,
+  actionAllowed, buildSystemPrompt, cleanText, confirmText, descIntent, extractText, finalReply, MAX_MESSAGE, type OwnerRoom,
+  parseAction, parseDesc, parseSearch, pickScreen, roomIntent, roomState, sanitizeHistory, searchIntent, searchText, toContents,
 } from "./logic.ts";
 
 const cors = {
@@ -182,7 +182,9 @@ Deno.serve(async (req) => {
     const history = sanitizeHistory(b.history);
     // Kamron ki list sirf tab load hoti hai jab hide/rented/miyad/dobara list jaisi baat ho.
     const owned = roomIntent(message, history) ? await ownerRooms(uid) : undefined;
-    const system = buildSystemPrompt(kb as Record<string, unknown>, screen, lang, owned);
+    const wantsSearch = searchIntent(message, history);
+    const wantsDesc = descIntent(message, history);
+    const system = buildSystemPrompt(kb as Record<string, unknown>, screen, lang, owned, { search: wantsSearch, desc: wantsDesc });
     const contents = toContents(history, message);
 
     const r = await askGemini(system, contents);
@@ -190,7 +192,9 @@ Deno.serve(async (req) => {
 
     // Jawab se [[HIDE|EXTEND|RELIST:n]] hamesha hatao. Proposal tabhi jab list model ko di gayi thi, n sahi ho aur kaam us haalat me ho sakta ho.
     const count = Array.isArray(owned) ? owned.length : 0;
-    const { text, index, action } = parseAction(r.text, count);
+    const dd = parseDesc(r.text);
+    const search = wantsSearch ? parseSearch(dd.text) : null;
+    const { text, index, action } = parseAction(dd.text, count);
     if (Array.isArray(owned) && index !== null && action !== null) {
       const room = owned[index - 1];
       if (!actionAllowed(room, action)) {
@@ -205,8 +209,11 @@ Deno.serve(async (req) => {
         proposal: { action: action.toLowerCase(), listing_id: room.id, title: room.title, locality: room.place, rent: room.rent },
       });
     }
+    // Khoj: hamara tay kiya hua text + jaanchi hui khoj (model ka likha nahi). Description: sirf jab user ne maangi ho.
+    if (search) return json({ reply: searchText(search, lang), search });
     const none = lang === "hi" ? "मैं समझ नहीं पाया, कृपया दोबारा बताइए।" : "I did not get that, please tell me again.";
-    return json({ reply: finalReply(text || none) });
+    const description = wantsDesc ? dd.description : null;
+    return json({ reply: finalReply(text || (description ? (lang === "hi" ? "यह रहा आपके कमरे का विवरण:" : "Here is the description for your room:") : none)), ...(description ? { description } : {}) });
   } catch (e) {
     console.error("ai-guide error", String(e).slice(0, 200));
     return json({ error: "ai_failed" }, 500);
