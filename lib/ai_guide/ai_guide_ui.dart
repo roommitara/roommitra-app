@@ -234,17 +234,20 @@ class _AiChatSheetState extends State<AiChatSheet> {
 
   /// जिन तय सवालों का रिकॉर्ड किया हुआ जवाब है (हिंदी/English दोनों नाम)
   String? _audioFor(String question) {
-    if (question == 'रूम कैसे अपलोड करूँ?' ||
-        question == 'How do I upload a room?') {
-      return AiAudio.qUpload;
-    }
-    if (question == 'यह स्क्रीन क्या करती है?' ||
-        question == 'What does this screen do?') {
-      return AiAudio.qScreen;
-    }
-    if (question == 'रूम कैसे खोजूँ?' ||
-        question == 'How do I search for a room?') {
-      return AiAudio.qSearch;
+    // हर सवाल का हिंदी और अंग्रेज़ी पाठ (जैसा _chips में लिखा है) और उसकी रिकॉर्डिंग
+    const answers = <List<String>>[
+      ['रूम कैसे अपलोड करूँ?', 'How do I upload a room?', AiAudio.qUpload],
+      ['यह स्क्रीन क्या करती है?', 'What does this screen do?', AiAudio.qScreen],
+      ['रूम कैसे खोजूँ?', 'How do I search for a room?', AiAudio.qSearch],
+      ['कौन सी जानकारी ज़रूरी है?', 'What details are required?', AiAudio.qInfo],
+      ['मालिक से कैसे बात करूँ?', 'How do I contact the owner?', AiAudio.qOwner],
+      ['इस रूम की शिकायत कैसे करूँ?', 'How do I report this room?', AiAudio.qReport],
+      ['मेरा रूम किराये पर लग गया, क्या करूँ?', 'My room is rented, what should I do?', AiAudio.qRented],
+      ['रूम का समय कैसे बढ़ाऊँ?', 'How do I extend my room listing?', AiAudio.qExtend],
+      ['रूममेट कैसे खोजूँ?', 'How do I find a roommate?', AiAudio.qRoommate],
+    ];
+    for (final a in answers) {
+      if (question == a[0] || question == a[1]) return a[2];
     }
     return null;
   }
@@ -296,7 +299,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
         return [
           t('मेरा रूम किराये पर लग गया, क्या करूँ?',
               'My room is rented, what should I do?'),
-          t('रूम की मियाद कैसे बढ़ाऊँ?', 'How do I extend my room listing?'),
+          t('रूम का समय कैसे बढ़ाऊँ?', 'How do I extend my room listing?'),
           t('मेरे रूम की मियाद बढ़ा दो', 'Extend my room for 15 days'),
         ];
       case 'SearchScreen':
