@@ -3,11 +3,14 @@
 // Dhyan: verify_jwt = true sirf signature dekhta hai, public anon key bhi pass ho jati hai,
 // isliye neeche userIdFrom() khud dekhta hai ki token asli login kiye hue user ka hai.
 // Privacy: Gemini ko sirf user ka sawal, pichhli 6 baatein, screen ka naam aur bhasha jaati hai.
-// User ki id, email ya phone kabhi nahi jaata, aur sawal ka text log me save nahi hota.
+// Sirf jab user kamra hide/rented karne ki baat kare, tab uske apne dikhte kamron ka title/jagah/kiraya bhi jaata hai.
+// User ki id, email ya phone kabhi nahi jaata, kamre ki id bhi model ko nahi jaati, aur sawal ka text log me save nahi hota.
+// AI khud kuch hide nahi karta: wo sirf [[HIDE:n]] sujhata hai; app confirm card dikhati hai, "Haan" dabane par hi hota hai.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import kb from "./app_knowledge_base.json" with { type: "json" };
 import {
-  buildSystemPrompt, cleanText, extractText, finalReply, MAX_MESSAGE, pickScreen, sanitizeHistory, toContents,
+  buildSystemPrompt, cleanText, confirmText, extractText, finalReply, hideIntent, MAX_MESSAGE, type OwnerRoom,
+  parseHide, pickScreen, sanitizeHistory, toContents,
 } from "./logic.ts";
 
 const cors = {
@@ -45,6 +48,34 @@ async function allow(uid: string, bucket: string, max: number, windowSec: number
   } catch (e) {
     console.error("rate_limit_hit error", String(e));
     return false;
+  }
+}
+
+// Is user ke wo kamre jo abhi sabko dikhte hain (approved + available). uid token se verify hua hai, body se nahi.
+async function visibleRooms(uid: string): Promise<OwnerRoom[] | "unavailable"> {
+  try {
+    const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data, error } = await sb
+      .from("room_listings")
+      .select("id,title,locality,city,monthly_rent")
+      .eq("owner_id", uid)
+      .eq("status", "approved")
+      .eq("is_available", true)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error || !Array.isArray(data)) {
+      console.error("visibleRooms failed", error?.message ?? "no data");
+      return "unavailable";
+    }
+    return data.map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      title: String(r.title ?? ""),
+      place: String(r.locality ?? r.city ?? ""),
+      rent: Number(r.monthly_rent) || 0,
+    }));
+  } catch (e) {
+    console.error("visibleRooms error", String(e).slice(0, 120));
+    return "unavailable";
   }
 }
 
@@ -144,12 +175,27 @@ Deno.serve(async (req) => {
 
     const lang = b.lang === "en" ? "en" : "hi";
     const screen = pickScreen(kb as { screens?: Record<string, unknown> }, b.screen);
-    const system = buildSystemPrompt(kb as Record<string, unknown>, screen, lang);
-    const contents = toContents(sanitizeHistory(b.history), message);
+    const history = sanitizeHistory(b.history);
+    // Kamron ki list sirf tab load hoti hai jab hide/rented jaisi baat ho.
+    const owned = hideIntent(message, history) ? await visibleRooms(uid) : undefined;
+    const system = buildSystemPrompt(kb as Record<string, unknown>, screen, lang, owned);
+    const contents = toContents(history, message);
 
     const r = await askGemini(system, contents);
     if (!r.ok) return json({ error: r.code }, r.code === "ai_busy" ? 429 : 502);
-    return json({ reply: finalReply(r.text) });
+
+    // Jawab se [[HIDE:n]] hamesha hatao. Proposal tabhi jab list model ko di gayi thi aur n sahi ho.
+    const count = Array.isArray(owned) ? owned.length : 0;
+    const { text, index } = parseHide(r.text, count);
+    if (Array.isArray(owned) && index !== null) {
+      const room = owned[index - 1];
+      return json({
+        reply: confirmText(room, lang),
+        proposal: { listing_id: room.id, title: room.title, locality: room.place, rent: room.rent },
+      });
+    }
+    const none = lang === "hi" ? "मैं समझ नहीं पाया, कृपया दोबारा बताइए।" : "I did not get that, please tell me again.";
+    return json({ reply: finalReply(text || none) });
   } catch (e) {
     console.error("ai-guide error", String(e).slice(0, 200));
     return json({ error: "ai_failed" }, 500);

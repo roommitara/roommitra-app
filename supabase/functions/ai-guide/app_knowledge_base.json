@@ -11,13 +11,12 @@
       "Every new listing is checked by the RoomMitra admin team before it becomes visible to everyone."
     ],
     "mitra_ai": [
-      "Mitra AI is the round floating button on the screens after login (you can drag it anywhere). It explains how to use RoomMitra; it can only explain, it cannot change anything.",
+      "Mitra AI is the round floating button on the screens after login (you can drag it anywhere). It explains how to use RoomMitra; it mostly explains. The only change it can make is hiding one of your own visible rooms: if you say a room is rented or should be hidden, it asks \"हाँ, छिपाओ | Yes, hide it\" with a \"नहीं | No\" button, and the room is hidden only after you tap Yes. It never hides anything on its own.",
       "When a new chat opens, Mitra plays a short recorded voice greeting. The three suggested questions \"रूम कैसे अपलोड करूँ?\" (How do I upload a room?), \"यह स्क्रीन क्या करती है?\" (What does this screen do?) and \"रूम कैसे खोजूँ?\" (How do I search for a room?) are answered with recorded voice messages. The button under a voice message (रोकें / फिर से सुनें) stops it or plays it again. Typed questions get text answers only; Mitra does not read answers aloud.",
       "The chat is kept only in the phone's memory and is cleared when the app is closed. The trash icon clears it earlier."
     ]
   },
   "not_available_yet": [
-    "Search screen 'View on map' pill: shows a message that the map view will be added later.",
     "Filter screen 'Distance' option: it is shown but does not change the results yet.",
     "In-app chat, visit booking, ratings and online payment do not exist."
   ],
@@ -43,7 +42,7 @@
         "फिल्टर | Filter: opens the Filter screen.",
         "Sort menu: किराया (कम से ज्यादा) | Rent (low to high), किराया (ज्यादा से कम) | Rent (high to low), नए पहले | Newest first.",
         "अलर्ट लगाओ | Set alert: saves your current search so you are notified when a new matching room is added (needs login). Seen under मेरे अलर्ट | My alerts.",
-        "मैप पर देखें | View on map: NOT working yet, only shows a message.",
+        "मैप पर देखें | View on map: opens a map with all available rooms that have a location, shown as rent price pins. Tap a pin to see the room card and open its details.",
         "विवरण देखें | View details on a room card: opens the room details.",
         "If nothing is found (कोई कमरा नहीं मिला | No rooms found): change the rent range, choose another area, or reduce filters; you can also set an alert."
       ]
@@ -225,7 +224,7 @@
   "flows": {
     "add_room": "List tab > choose the room type (required) > add 1 to 12 photos > enter rent > set building location (GPS or move the pin) > enter your 10-digit mobile number > optionally fill more details > tap Room Post Karein. The listing goes to admin review (Pending). Track it in Profile > My listings.",
     "room_expiry": "A live listing stays visible for 15 days. Before it expires tap 'Abhi Khali Hai (Keep Active)' in Profile > My listings to keep it 15 more days. After it expires, use 'Dobara Active Karein'.",
-    "mark_rented": "Profile > My listings > on the room tap 'Rent pe Lag Gaya (Hide)' > confirm 'Yes, rented'. The room disappears from public search. To show it again later use 'List again'; it needs admin approval again.",
+    "mark_rented": "Fastest way: tell Mitra AI that your room is rented (or should be hidden), then tap \"हाँ, छिपाओ | Yes, hide it\" on its confirmation card. Or manually: Profile > My listings > on the room tap 'Rent pe Lag Gaya (Hide)' > confirm 'Yes, rented'. The room disappears from public search. To show it again later use 'List again'; it needs admin approval again.",
     "contact_owner": "Open a room > tap Call or WhatsApp in the bottom bar (login needed).",
     "new_room_alert": "Search tab > set filters > tap 'Set alert'. Manage alerts in Profile > My alerts.",
     "find_roommate": "Home > Sharing tile > Find a Roommate. Create your own profile, or filter and open profiles to call or WhatsApp.",
