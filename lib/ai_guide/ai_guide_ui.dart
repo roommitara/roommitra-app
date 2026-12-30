@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data.dart' show Filters, appState, searchPreset;
 import '../push_service.dart' show rootNavigatorKey;
 import '../strings.dart';
 import '../theme.dart';
@@ -186,6 +188,9 @@ class _AiChatSheetState extends State<AiChatSheet> {
   final AiGuideChat _chat = AiGuideChat.instance;
   final AiAudio _audio = AiAudio.instance;
 
+  /// जिस लिखे हुए विवरण को अभी "कॉपी करें" दबाया गया
+  String? _copiedDesc;
+
   @override
   void initState() {
     super.initState();
@@ -278,6 +283,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
         return [
           t('रूम कैसे अपलोड करूँ?', 'How do I upload a room?'),
           t('कौन सी जानकारी ज़रूरी है?', 'What details are required?'),
+          t('मेरे रूम का विवरण लिख दो', 'Write my room description'),
         ];
       case 'DetailScreen':
         return [
@@ -291,6 +297,14 @@ class _AiChatSheetState extends State<AiChatSheet> {
           t('मेरा रूम किराये पर लग गया, क्या करूँ?',
               'My room is rented, what should I do?'),
           t('रूम की मियाद कैसे बढ़ाऊँ?', 'How do I extend my room listing?'),
+          t('मेरे रूम की मियाद बढ़ा दो', 'Extend my room for 15 days'),
+        ];
+      case 'SearchScreen':
+        return [
+          t('रूम कैसे अपलोड करूँ?', 'How do I upload a room?'),
+          t('यह स्क्रीन क्या करती है?', 'What does this screen do?'),
+          t('रूम कैसे खोजूँ?', 'How do I search for a room?'),
+          t('5000 तक का सिंगल रूम दिखाओ', 'Show single rooms up to ₹5000'),
         ];
       case 'RoommatesScreen':
       case 'RoommateFormScreen':
@@ -344,6 +358,16 @@ class _AiChatSheetState extends State<AiChatSheet> {
               style: TextStyle(color: fg, fontSize: 15, height: 1.35),
             ),
             if (m.proposal != null) _proposalCard(m.proposal!),
+            if (m.description != null) _descCard(m.description!),
+            if (m.search != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton.icon(
+                  onPressed: () => _openSearch(m.search!),
+                  icon: const Icon(Icons.search, size: 18),
+                  label: Text(t('खोज दिखाओ', 'Show results')),
+                ),
+              ),
             if (audio != null)
               ValueListenableBuilder<String?>(
                 valueListenable: _audio.playing,
@@ -381,6 +405,55 @@ class _AiChatSheetState extends State<AiChatSheet> {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// AI का बनाया फ़िल्टर खोज स्क्रीन पर लगाओ (वही तरीका जो होम की श्रेणी टाइल इस्तेमाल करती हैं)
+  void _openSearch(AiSearch s) {
+    final f = Filters(
+      minPrice: s.minRent ?? 1000,
+      maxPrice: s.maxRent ?? 25000,
+      rooms: s.rooms ?? 0,
+      kind: s.kind,
+    );
+    if (s.city != null) appState.setCity(s.city!);
+    searchPreset.value = f;
+    // चैट बंद करो और सबसे पहली स्क्रीन (AppShell) तक लौटकर खोज टैब खोलो
+    rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+    AiScreenTracker.tabRequest.value = 1;
+  }
+
+  /// AI का लिखा विवरण, "कॉपी करें" बटन के साथ (यूज़र देखकर खुद Add Room में चिपकाएगा)
+  Widget _descCard(String d) {
+    final copied = _copiedDesc == d;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(
+            d,
+            style: TextStyle(color: AppColors.text, fontSize: 14.5, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: d));
+              if (mounted) setState(() => _copiedDesc = d);
+            },
+            icon: Icon(copied ? Icons.check : Icons.copy, size: 18),
+            label: Text(copied ? t('कॉपी हो गया', 'Copied') : t('कॉपी करें', 'Copy')),
+          ),
+        ],
       ),
     );
   }

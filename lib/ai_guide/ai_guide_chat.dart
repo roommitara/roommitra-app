@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../data.dart' show listingsStore;
+import '../data.dart' show allCities, listingCategories, listingsStore;
 import '../my_listings_screen.dart' show myRealListings;
 import '../strings.dart';
 
@@ -12,6 +12,51 @@ enum AiAction { hide, extend, relist }
 
 /// AI ने किसी कमरे पर काम का सुझाव दिया है; काम तभी होता है जब उपयोगकर्ता "हाँ" दबाए
 enum AiProposalState { pending, working, done, cancelled, error }
+
+/// "अपने शब्दों में खोज": AI ने फ़िल्टर बनाया; यूज़र "खोज दिखाओ" दबाए तभी खोज स्क्रीन पर लगता है
+class AiSearch {
+  final String? city;
+  final String? kind;
+  final int? minRent;
+  final int? maxRent;
+  final int? rooms;
+  const AiSearch({this.city, this.kind, this.minRent, this.maxRent, this.rooms});
+
+  /// सर्वर से आया हो तो भी ऐप अपनी तरफ से जाँचती है: सिर्फ ऐप के असली शहर/श्रेणी, फ़िल्टर के स्लाइडर की सीमा (1000-25000, 500 के कदम)
+  static AiSearch? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final city = '${v['city'] ?? ''}';
+    final kind = '${v['kind'] ?? ''}';
+    int? money(Object? x) {
+      final n = x is num ? x.round() : int.tryParse('${x ?? ''}');
+      if (n == null) return null;
+      return ((n / 500).round() * 500).clamp(1000, 25000).toInt();
+    }
+
+    var lo = money(v['min_rent']);
+    var hi = money(v['max_rent']);
+    if (lo != null && hi != null && lo > hi) {
+      final x = lo;
+      lo = hi;
+      hi = x;
+    }
+    final r = v['rooms'];
+    final rooms = (r is num && r.toInt() >= 1 && r.toInt() <= 4) ? r.toInt() : null;
+    final s = AiSearch(
+      city: allCities.contains(city) ? city : null,
+      kind: listingCategories.any((c) => c.code == kind) ? kind : null,
+      minRent: (lo != null && lo > 1000) ? lo : null,
+      maxRent: (hi != null && hi < 25000) ? hi : null,
+      rooms: rooms,
+    );
+    final empty = s.city == null &&
+        s.kind == null &&
+        s.minRent == null &&
+        s.maxRent == null &&
+        s.rooms == null;
+    return empty ? null : s;
+  }
+}
 
 class AiProposal {
   final String listingId;
@@ -46,8 +91,19 @@ class AiMsg {
 
   /// हो तो संदेश के नीचे "हाँ, छिपाओ / नहीं" वाला कार्ड दिखता है
   final AiProposal? proposal;
+
+  /// हो तो संदेश के नीचे "खोज दिखाओ" बटन दिखता है
+  final AiSearch? search;
+
+  /// हो तो संदेश के नीचे लिखा हुआ विवरण और "कॉपी करें" बटन दिखता है
+  final String? description;
   const AiMsg(this.fromUser, this.text,
-      {this.isError = false, this.audio, this.local = false, this.proposal});
+      {this.isError = false,
+      this.audio,
+      this.local = false,
+      this.proposal,
+      this.search,
+      this.description});
 }
 
 /// Mitra AI की चैट (सिर्फ फोन की मेमोरी में; ऐप बंद होते ही मिट जाती है)
@@ -92,7 +148,8 @@ class AiGuideChat extends ChangeNotifier {
       }
       history.add(<String, String>{
         'role': m.fromUser ? 'user' : 'assistant',
-        'text': m.text,
+        // लिखा हुआ विवरण भी इतिहास में जाए, ताकि "इसे छोटा करो" जैसी बात AI समझे
+        'text': m.description == null ? m.text : '${m.text}\n${m.description}',
       });
     }
     final recent =
@@ -117,6 +174,8 @@ class AiGuideChat extends ChangeNotifier {
       if (reply.isEmpty) {
         messages.add(AiMsg(false, _errorText(502), isError: true));
       } else {
+        final search = (d is Map) ? AiSearch.fromJson(d['search']) : null;
+        final desc = (d is Map) ? '${d['description'] ?? ''}'.trim() : '';
         final pr = (d is Map) ? d['proposal'] : null;
         final id = (pr is Map) ? '${pr['listing_id'] ?? ''}'.trim() : '';
         if (id.isNotEmpty) {
@@ -124,7 +183,8 @@ class AiGuideChat extends ChangeNotifier {
               proposal: AiProposal(id, '${(pr as Map)['title'] ?? ''}',
                   AiProposal.actionFrom((pr as Map)['action']))));
         } else {
-          messages.add(AiMsg(false, reply));
+          messages.add(AiMsg(false, reply,
+              search: search, description: desc.isEmpty ? null : desc));
         }
       }
     } on FunctionException catch (e) {

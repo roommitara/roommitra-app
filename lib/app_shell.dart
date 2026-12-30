@@ -25,6 +25,21 @@ class _AppShellState extends State<AppShell> {
     // Mitra AI को बताओ कि अभी कौन सा टैब खुला है
     WidgetsBinding.instance
         .addPostFrameCallback((_) => AiScreenTracker.shellTab.value = _index);
+    AiScreenTracker.tabRequest.addListener(_onTabRequest);
+  }
+
+  @override
+  void dispose() {
+    AiScreenTracker.tabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  /// Mitra AI ने टैब बदलने को कहा
+  void _onTabRequest() {
+    final i = AiScreenTracker.tabRequest.value;
+    if (i == null || !mounted) return;
+    AiScreenTracker.tabRequest.value = null;
+    if (i >= 0 && i <= 4) _go(i);
   }
 
   void _go(int i) {
