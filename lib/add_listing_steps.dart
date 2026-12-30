@@ -56,8 +56,9 @@ extension _AddListingSteps on _AddListingScreenState {
         _headerCard(
             Icons.bolt,
             t('30 सेकंड में लिस्टिंग', '30-second listing'),
-            t('बस फोटो, किराया, लोकेशन और अपना मोबाइल नंबर डालें। बाकी सब वैकल्पिक है।',
-                'Just add a photo, the rent, the location and your mobile number. Everything else is optional.')),
+            t('कमरे का प्रकार चुनें, फिर फोटो, किराया, लोकेशन और अपना मोबाइल नंबर डालें। बाकी सब वैकल्पिक है।',
+                'Choose the room type, then add a photo, the rent, the location and your mobile number. Everything else is optional.')),
+        _typeCard(),
         _photosCard(),
         _rentCard(),
         _locationCard(),
@@ -65,6 +66,97 @@ extension _AddListingSteps on _AddListingScreenState {
         _phoneCard(),
         _optionalTile(),
       ],
+    );
+  }
+
+  // ------------------------------------------------------------ कमरे का प्रकार (ज़रूरी)
+
+  /// सबसे ऊपर: कमरा किस प्रकार का है (सिंगल, डबल, फ्लैट, दुकान...)।
+  /// यही Search/Filter में काम आता है, इसलिए चुनना ज़रूरी है (पहले से कुछ चुना हुआ नहीं)।
+  Widget _typeCard() {
+    final missing = _showErrors && _category.isEmpty;
+    final isSharing = _category == 'sharing';
+    final isGB = _category == 'girls_boys';
+    return _card(
+      error: missing,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(t('कमरे का प्रकार', 'Room type'), required: true),
+          Text(
+            t('सही प्रकार चुनें, ताकि Search और Filter में आपका कमरा सही लोगों को दिखे।',
+                'Pick the right type so your listing shows up correctly in Search and Filter.'),
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: listingCategories.map((c) {
+              final sel = c.code == _category;
+              return GestureDetector(
+                onTap: () => _set(() => _category = c.code),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: sel ? AppColors.primary : AppColors.tint,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(c.icon,
+                          size: 20,
+                          color: sel ? Colors.white : AppColors.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        c.label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: sel ? Colors.white : AppColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          if (missing)
+            _errText(t('कमरे का प्रकार चुनें', 'Choose the room type')),
+          if (isSharing || isGB) ...[
+            const SizedBox(height: 14),
+            _label(isSharing
+                ? t('रूम पार्टनर कौन चाहिए?', 'Who do you want as room partner?')
+                : t('किनके लिए?', 'For whom?')),
+            Row(
+              children: [
+                _choice(isSharing ? t('लड़का', 'Male') : t('लड़के', 'Boys'),
+                    _gender == 'male', () => _set(() => _gender = 'male')),
+                const SizedBox(width: 10),
+                _choice(
+                    isSharing ? t('लड़की', 'Female') : t('लड़कियाँ', 'Girls'),
+                    _gender == 'female',
+                    () => _set(() => _gender = 'female')),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          _dropdown<int>(
+            t('कमरों की संख्या', 'Number of rooms'),
+            _rooms,
+            [1, 2, 3, 4, 5]
+                .map((n) => DropdownMenuItem<int>(
+                    value: n, child: Text(n == 5 ? '5+' : '$n')))
+                .toList(),
+            (v) {
+              if (v != null) _set(() => _rooms = v);
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -538,61 +630,7 @@ extension _AddListingSteps on _AddListingScreenState {
   }
 
   List<Widget> _optionalFields() {
-    final isSharing = _category == 'sharing';
-    final isGB = _category == 'girls_boys';
     return [
-      // कमरे का प्रकार
-      _label(t('कमरे का प्रकार', 'Room type')),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: listingCategories.map((c) {
-          final sel = c.code == _category;
-          return GestureDetector(
-            onTap: () => _set(() => _category = c.code),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: sel ? AppColors.primary : AppColors.tint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(c.icon,
-                      size: 20, color: sel ? Colors.white : AppColors.primary),
-                  const SizedBox(width: 6),
-                  Text(
-                    c.label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: sel ? Colors.white : AppColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
-      ),
-      if (isSharing || isGB) ...[
-        const SizedBox(height: 14),
-        _label(isSharing
-            ? t('रूम पार्टनर कौन चाहिए?', 'Who do you want as room partner?')
-            : t('किनके लिए?', 'For whom?')),
-        Row(
-          children: [
-            _choice(isSharing ? t('लड़का', 'Male') : t('लड़के', 'Boys'),
-                _gender == 'male', () => _set(() => _gender = 'male')),
-            const SizedBox(width: 10),
-            _choice(isSharing ? t('लड़की', 'Female') : t('लड़कियाँ', 'Girls'),
-                _gender == 'female', () => _set(() => _gender = 'female')),
-          ],
-        ),
-      ],
-      const SizedBox(height: 14),
-
       // शीर्षक
       _field(t('लिस्टिंग का शीर्षक', 'Title / Heading'), _title,
           hint: _titleHint(), icon: Icons.title, maxLength: 60),
@@ -627,18 +665,6 @@ extension _AddListingSteps on _AddListingScreenState {
             icon: Icons.location_city),
       ),
       const SizedBox(height: 10),
-      _dropdown<int>(
-        t('कमरों की संख्या', 'Number of rooms'),
-        _rooms,
-        [1, 2, 3, 4, 5]
-            .map((n) => DropdownMenuItem<int>(
-                value: n, child: Text(n == 5 ? '5+' : '$n')))
-            .toList(),
-        (v) {
-          if (v != null) _set(() => _rooms = v);
-        },
-      ),
-
       // डिपॉजिट, क्षेत्रफल, मंज़िल
       _field(t('सिक्योरिटी डिपॉजिट / एडवांस (₹)', 'Deposit / Advance (₹)'),
           _deposit,

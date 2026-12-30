@@ -85,12 +85,13 @@
       "title": "List your room (लिस्ट करें)",
       "how_to_reach": "Round + button in the middle of the bottom bar, or 'Add Property' on Home.",
       "elements": [
+        "कमरे का प्रकार | Room type (first card, required): choose one of PG / हॉस्टल | PG / Hostel, सिंगल रूम | Single Room, डबल रूम | Double Room, फ्लैट | Flat, दुकान | Shop, शेयरिंग (रूम पार्टनर) | Sharing (room partner), लड़कियाँ / लड़के | Girls / Boys. Nothing is pre-selected. This is what Search and Filter use to find the room. Below it: कमरों की संख्या | Number of rooms (1 to 5+), and for Sharing or Girls / Boys a choice of who it is for (लड़का / लड़की).",
         "1. कमरे की फोटो | Room photos: कैमरा से लें | Take with camera or गैलरी से चुनें | Choose from gallery. At least 1 and at most 12 photos. Suggested photos: main room, second angle, kitchen, bathroom, balcony/window, door, building outside, road nearby. सभी हटाएं | Remove all.",
         "2. किराया | Rent (₹ per month): must be more than 0.",
         "3. बिल्डिंग की लोकेशन | Building location: 'Meri Building ki Location Set Karo' uses GPS; 'Map pe adjust karein' opens the map to move the pin onto your building. Required.",
         "कमरे के साथ क्या मिलेगा? | What comes with the room: tick facilities (optional).",
         "4. आपका मोबाइल नंबर | Your mobile number: 10 digits, required.",
-        "अधिक जानकारी (वैकल्पिक) | More details (optional): room type, who it is for (boys/girls), title, city, area, number of rooms, deposit, area in sq ft, floor, description/rules, name, WhatsApp number, full address, nearby landmark.",
+        "अधिक जानकारी (वैकल्पिक) | More details (optional): title, city, area, deposit, area in sq ft, floor, description/rules, name, WhatsApp number, full address, nearby landmark.",
         "रूम पोस्ट करें | Room Post Karein: sends the listing for admin review.",
         "30 सेकंड में लिस्टिंग | 30-second listing / फॉर्म नहीं भरना? WhatsApp पर भेजें: opens WhatsApp to the RoomMitra team to help you list.",
         "Login is needed when you post. One owner can keep at most 10 listings."
@@ -222,7 +223,7 @@
     }
   },
   "flows": {
-    "add_room": "List tab > add 1 to 12 photos > enter rent > set building location (GPS or move the pin) > enter your 10-digit mobile number > optionally fill more details > tap Room Post Karein. The listing goes to admin review (Pending). Track it in Profile > My listings.",
+    "add_room": "List tab > choose the room type (required) > add 1 to 12 photos > enter rent > set building location (GPS or move the pin) > enter your 10-digit mobile number > optionally fill more details > tap Room Post Karein. The listing goes to admin review (Pending). Track it in Profile > My listings.",
     "room_expiry": "A live listing stays visible for 15 days. Before it expires tap 'Abhi Khali Hai (Keep Active)' in Profile > My listings to keep it 15 more days. After it expires, use 'Dobara Active Karein'.",
     "mark_rented": "Profile > My listings > on the room tap 'Rent pe Lag Gaya (Hide)' > confirm 'Yes, rented'. The room disappears from public search. To show it again later use 'List again'; it needs admin approval again.",
     "contact_owner": "Open a room > tap Call or WhatsApp in the bottom bar (login needed).",

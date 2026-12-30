@@ -70,7 +70,8 @@ class _AddListingScreenState extends State<AddListingScreen> {
   final ImagePicker _picker = ImagePicker();
   final ExpansionTileController _optCtrl = ExpansionTileController();
 
-  String _category = 'single_room';
+  /// कमरे का प्रकार; खाली = अभी चुना नहीं (चुनना ज़रूरी है, ताकि Search/Filter सही चले)
+  String _category = '';
   String _gender = 'male';
   String _city = 'Nahan';
   int _rooms = 1;
@@ -133,9 +134,13 @@ class _AddListingScreenState extends State<AddListingScreen> {
   /// मालिक का मोबाइल नंबर: ठीक 10 अंक, और 6-9 से शुरू (भारतीय मोबाइल)
   bool get _phoneOk => RegExp(r'^[6-9][0-9]{9}$').hasMatch(_phone.text.trim());
 
-  /// ज़रूरी चीज़ें: फोटो, किराया, लोकेशन और मालिक का मोबाइल नंबर।
+  /// ज़रूरी चीज़ें: कमरे का प्रकार, फोटो, किराया, लोकेशन और मालिक का मोबाइल नंबर।
   /// बाकी सब वैकल्पिक है। (WhatsApp भरा है तो 10 अंक, वरना सर्वर सेव नहीं करता)
   String? _validate() {
+    if (_category.isEmpty) {
+      return t('कमरे का प्रकार चुनें (सिंगल, डबल, दुकान आदि)',
+          'Choose the room type (single, double, shop, etc.)');
+    }
     if (_photos.length < _minPhotos) {
       return t('कम से कम $_minPhotos फोटो जोड़ें',
           'Add at least $_minPhotos photo');
@@ -195,6 +200,11 @@ class _AddListingScreenState extends State<AddListingScreen> {
     if (err != null) {
       setState(() => _showErrors = true);
       showMsg(context, err);
+      // कमरे का प्रकार सबसे ऊपर है: न चुना हो तो वहीं ले चलो
+      if (_category.isEmpty && _scroll.hasClients) {
+        _scroll.animateTo(0,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -272,7 +282,7 @@ class _AddListingScreenState extends State<AddListingScreen> {
     setState(() {
       _photos.clear();
       _amen.clear();
-      _category = 'single_room';
+      _category = '';
       _gender = 'male';
       _city = 'Nahan';
       _rooms = 1;
