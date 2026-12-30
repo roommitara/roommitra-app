@@ -343,6 +343,7 @@ class _AiChatSheetState extends State<AiChatSheet> {
               m.text,
               style: TextStyle(color: fg, fontSize: 15, height: 1.35),
             ),
+            if (m.proposal != null) _proposalCard(m.proposal!),
             if (audio != null)
               ValueListenableBuilder<String?>(
                 valueListenable: _audio.playing,
@@ -380,6 +381,72 @@ class _AiChatSheetState extends State<AiChatSheet> {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// "हाँ, छिपाओ / नहीं" कार्ड: कमरा तभी छिपता है जब "हाँ" दबे
+  Widget _proposalCard(AiProposal p) {
+    switch (p.state) {
+      case AiProposalState.pending:
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FilledButton(
+                onPressed: () => _chat.confirmHide(p),
+                child: Text(t('हाँ, छिपाओ', 'Yes, hide it')),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => _chat.cancelHide(p),
+                child: Text(t('नहीं', 'No')),
+              ),
+            ],
+          ),
+        );
+      case AiProposalState.working:
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.primary),
+              ),
+              const SizedBox(width: 8),
+              Text(t('छिपा रहा हूँ…', 'Hiding…'),
+                  style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            ],
+          ),
+        );
+      case AiProposalState.done:
+        return _proposalNote(t('छिपा दिया गया', 'Hidden'), Icons.check_circle);
+      case AiProposalState.cancelled:
+        return _proposalNote(t('रद्द किया', 'Cancelled'), Icons.cancel_outlined);
+      case AiProposalState.error:
+        return _proposalNote(t('छिपा नहीं सका', 'Could not hide'), Icons.error_outline);
+    }
+  }
+
+  Widget _proposalNote(String text, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: AppColors.muted),
+          const SizedBox(width: 6),
+          Text(text,
+              style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700)),
+        ],
       ),
     );
   }

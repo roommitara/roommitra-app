@@ -3,7 +3,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data.dart' show listingsStore;
+import '../my_listings_screen.dart' show myRealListings;
 import '../strings.dart';
+
+/// AI ने किसी कमरे को छिपाने का सुझाव दिया है; कमरा तभी छिपता है जब उपयोगकर्ता "हाँ" दबाए
+enum AiProposalState { pending, working, done, cancelled, error }
+
+class AiProposal {
+  final String listingId;
+  final String title;
+  AiProposalState state = AiProposalState.pending;
+  AiProposal(this.listingId, this.title);
+}
 
 /// चैट का एक संदेश
 class AiMsg {
@@ -16,8 +28,11 @@ class AiMsg {
 
   /// true = यह संदेश फोन में ही बना (रिकॉर्ड किया हुआ जवाब); AI को नहीं भेजा जाता
   final bool local;
+
+  /// हो तो संदेश के नीचे "हाँ, छिपाओ / नहीं" वाला कार्ड दिखता है
+  final AiProposal? proposal;
   const AiMsg(this.fromUser, this.text,
-      {this.isError = false, this.audio, this.local = false});
+      {this.isError = false, this.audio, this.local = false, this.proposal});
 }
 
 /// Mitra AI की चैट (सिर्फ फोन की मेमोरी में; ऐप बंद होते ही मिट जाती है)
@@ -30,17 +45,18 @@ class AiGuideChat extends ChangeNotifier {
 
   final List<AiMsg> messages = <AiMsg>[];
   bool sending = false;
+  bool _hiding = false;
 
   /// तय सवाल का रिकॉर्ड किया हुआ जवाब: सवाल और जवाब दोनों चैट में जुड़ते हैं, AI/इंटरनेट नहीं लगता
   void addLocalAnswer(String question, String answer, String audio) {
-    if (sending) return;
+    if (sending || _hiding) return;
     messages.add(AiMsg(true, question, local: true));
     messages.add(AiMsg(false, answer, audio: audio, local: true));
     notifyListeners();
   }
 
   void clear() {
-    if (sending) return;
+    if (sending || _hiding) return;
     messages.clear();
     notifyListeners();
   }
@@ -86,7 +102,14 @@ class AiGuideChat extends ChangeNotifier {
       if (reply.isEmpty) {
         messages.add(AiMsg(false, _errorText(502), isError: true));
       } else {
-        messages.add(AiMsg(false, reply));
+        final pr = (d is Map) ? d['proposal'] : null;
+        final id = (pr is Map) ? '${pr['listing_id'] ?? ''}'.trim() : '';
+        if (id.isNotEmpty) {
+          messages.add(AiMsg(false, reply,
+              proposal: AiProposal(id, '${(pr as Map)['title'] ?? ''}')));
+        } else {
+          messages.add(AiMsg(false, reply));
+        }
       }
     } on FunctionException catch (e) {
       debugPrint('ai-guide failed: ${e.status}');
@@ -106,6 +129,59 @@ class AiGuideChat extends ChangeNotifier {
           isError: true));
     }
     sending = false;
+    notifyListeners();
+  }
+
+  /// उपयोगकर्ता ने "हाँ, छिपाओ" दबाया: मौजूदा RPC (Profile > मेरी लिस्टिंग वाला ही) से कमरा छिपाओ
+  Future<void> confirmHide(AiProposal p) async {
+    if (p.state != AiProposalState.pending || _hiding) return;
+    _hiding = true;
+    p.state = AiProposalState.working;
+    notifyListeners();
+    var ok = false;
+    try {
+      await Supabase.instance.client.rpc(
+        'set_listing_rental_status',
+        params: <String, dynamic>{'p_listing': p.listingId, 'p_rented': true},
+      );
+      ok = true;
+    } on PostgrestException catch (e) {
+      debugPrint('ai hide failed: ${e.code}');
+    } catch (e) {
+      debugPrint('ai hide failed: $e');
+    }
+    if (ok) {
+      p.state = AiProposalState.done;
+      try {
+        await myRealListings.load();
+        await listingsStore.load();
+      } catch (_) {}
+      messages.add(AiMsg(
+          false,
+          t('हो गया। यह कमरा अब सबको नहीं दिखेगा। दोबारा दिखाने के लिए Profile > मेरी लिस्टिंग में "फिर से लिस्ट करें" दबाएँ (एडमिन की मंज़ूरी लगेगी)।',
+              'Done. This room is no longer shown to everyone. To show it again, tap "List again" in Profile > My listings (admin approval is needed).'),
+          local: true));
+    } else {
+      p.state = AiProposalState.error;
+      messages.add(AiMsg(
+          false,
+          t('कमरा छिपा नहीं सका। इंटरनेट जाँचें और फिर कोशिश करें, या Profile > मेरी लिस्टिंग > "किराये पर चढ़ गया" दबाएँ।',
+              'Could not hide the room. Check your internet and try again, or tap "Rent pe Lag Gaya (Hide)" in Profile > My listings.'),
+          isError: true,
+          local: true));
+    }
+    _hiding = false;
+    notifyListeners();
+  }
+
+  /// "नहीं" दबाया: कुछ नहीं बदलता
+  void cancelHide(AiProposal p) {
+    if (p.state != AiProposalState.pending || _hiding) return;
+    p.state = AiProposalState.cancelled;
+    messages.add(AiMsg(
+        false,
+        t('ठीक है, कमरा वैसा ही रहेगा।', 'Okay, the room stays as it is.'),
+        local: true));
     notifyListeners();
   }
 
