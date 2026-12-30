@@ -385,22 +385,27 @@ class _AiChatSheetState extends State<AiChatSheet> {
     );
   }
 
-  /// "हाँ, छिपाओ / नहीं" कार्ड: कमरा तभी छिपता है जब "हाँ" दबे
+  /// "हाँ … / नहीं" कार्ड: काम तभी होता है जब "हाँ" दबे
   Widget _proposalCard(AiProposal p) {
     switch (p.state) {
       case AiProposalState.pending:
+        final yes = p.action == AiAction.extend
+            ? t('हाँ, बढ़ाओ', 'Yes, extend')
+            : p.action == AiAction.relist
+                ? t('हाँ, फिर से लिस्ट करो', 'Yes, list again')
+                : t('हाँ, छिपाओ', 'Yes, hide it');
         return Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
               FilledButton(
-                onPressed: () => _chat.confirmHide(p),
-                child: Text(t('हाँ, छिपाओ', 'Yes, hide it')),
+                onPressed: () => _chat.confirmAction(p),
+                child: Text(yes),
               ),
-              const SizedBox(width: 8),
               OutlinedButton(
-                onPressed: () => _chat.cancelHide(p),
+                onPressed: () => _chat.cancelAction(p),
                 child: Text(t('नहीं', 'No')),
               ),
             ],
@@ -419,17 +424,17 @@ class _AiChatSheetState extends State<AiChatSheet> {
                     strokeWidth: 2, color: AppColors.primary),
               ),
               const SizedBox(width: 8),
-              Text(t('छिपा रहा हूँ…', 'Hiding…'),
+              Text(t('हो रहा है…', 'Working…'),
                   style: TextStyle(color: AppColors.muted, fontSize: 13)),
             ],
           ),
         );
       case AiProposalState.done:
-        return _proposalNote(t('छिपा दिया गया', 'Hidden'), Icons.check_circle);
+        return _proposalNote(t('हो गया', 'Done'), Icons.check_circle);
       case AiProposalState.cancelled:
         return _proposalNote(t('रद्द किया', 'Cancelled'), Icons.cancel_outlined);
       case AiProposalState.error:
-        return _proposalNote(t('छिपा नहीं सका', 'Could not hide'), Icons.error_outline);
+        return _proposalNote(t('नहीं हो सका', 'Could not do it'), Icons.error_outline);
     }
   }
 
