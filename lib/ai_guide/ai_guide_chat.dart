@@ -7,14 +7,29 @@ import '../data.dart' show listingsStore;
 import '../my_listings_screen.dart' show myRealListings;
 import '../strings.dart';
 
-/// AI ने किसी कमरे को छिपाने का सुझाव दिया है; कमरा तभी छिपता है जब उपयोगकर्ता "हाँ" दबाए
+/// AI कमरे पर कौन सा काम सुझा रहा है
+enum AiAction { hide, extend, relist }
+
+/// AI ने किसी कमरे पर काम का सुझाव दिया है; काम तभी होता है जब उपयोगकर्ता "हाँ" दबाए
 enum AiProposalState { pending, working, done, cancelled, error }
 
 class AiProposal {
   final String listingId;
   final String title;
+  final AiAction action;
   AiProposalState state = AiProposalState.pending;
-  AiProposal(this.listingId, this.title);
+  AiProposal(this.listingId, this.title, this.action);
+
+  static AiAction actionFrom(Object? v) {
+    switch ('$v') {
+      case 'extend':
+        return AiAction.extend;
+      case 'relist':
+        return AiAction.relist;
+      default:
+        return AiAction.hide;
+    }
+  }
 }
 
 /// चैट का एक संदेश
@@ -45,18 +60,18 @@ class AiGuideChat extends ChangeNotifier {
 
   final List<AiMsg> messages = <AiMsg>[];
   bool sending = false;
-  bool _hiding = false;
+  bool _busy = false; // कोई काम (छिपाना/बढ़ाना/फिर से लिस्ट) चल रहा है
 
   /// तय सवाल का रिकॉर्ड किया हुआ जवाब: सवाल और जवाब दोनों चैट में जुड़ते हैं, AI/इंटरनेट नहीं लगता
   void addLocalAnswer(String question, String answer, String audio) {
-    if (sending || _hiding) return;
+    if (sending || _busy) return;
     messages.add(AiMsg(true, question, local: true));
     messages.add(AiMsg(false, answer, audio: audio, local: true));
     notifyListeners();
   }
 
   void clear() {
-    if (sending || _hiding) return;
+    if (sending || _busy) return;
     messages.clear();
     notifyListeners();
   }
@@ -106,7 +121,8 @@ class AiGuideChat extends ChangeNotifier {
         final id = (pr is Map) ? '${pr['listing_id'] ?? ''}'.trim() : '';
         if (id.isNotEmpty) {
           messages.add(AiMsg(false, reply,
-              proposal: AiProposal(id, '${(pr as Map)['title'] ?? ''}')));
+              proposal: AiProposal(id, '${(pr as Map)['title'] ?? ''}',
+                  AiProposal.actionFrom((pr as Map)['action']))));
         } else {
           messages.add(AiMsg(false, reply));
         }
@@ -132,23 +148,34 @@ class AiGuideChat extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// उपयोगकर्ता ने "हाँ, छिपाओ" दबाया: मौजूदा RPC (Profile > मेरी लिस्टिंग वाला ही) से कमरा छिपाओ
-  Future<void> confirmHide(AiProposal p) async {
-    if (p.state != AiProposalState.pending || _hiding) return;
-    _hiding = true;
+  /// उपयोगकर्ता ने "हाँ" दबाया: वही मौजूदा RPC चलते हैं जो Profile > मेरी लिस्टिंग के बटन चलाते हैं
+  Future<void> confirmAction(AiProposal p) async {
+    if (p.state != AiProposalState.pending || _busy) return;
+    _busy = true;
     p.state = AiProposalState.working;
     notifyListeners();
     var ok = false;
     try {
-      await Supabase.instance.client.rpc(
-        'set_listing_rental_status',
-        params: <String, dynamic>{'p_listing': p.listingId, 'p_rented': true},
-      );
+      final c = Supabase.instance.client;
+      switch (p.action) {
+        case AiAction.hide:
+          await c.rpc('set_listing_rental_status',
+              params: <String, dynamic>{'p_listing': p.listingId, 'p_rented': true});
+          break;
+        case AiAction.relist:
+          await c.rpc('set_listing_rental_status',
+              params: <String, dynamic>{'p_listing': p.listingId, 'p_rented': false});
+          break;
+        case AiAction.extend:
+          await c.rpc('confirm_listing_available',
+              params: <String, dynamic>{'p_listing': p.listingId});
+          break;
+      }
       ok = true;
     } on PostgrestException catch (e) {
-      debugPrint('ai hide failed: ${e.code}');
+      debugPrint('ai action failed: ${e.code}');
     } catch (e) {
-      debugPrint('ai hide failed: $e');
+      debugPrint('ai action failed: $e');
     }
     if (ok) {
       p.state = AiProposalState.done;
@@ -156,33 +183,52 @@ class AiGuideChat extends ChangeNotifier {
         await myRealListings.load();
         await listingsStore.load();
       } catch (_) {}
-      messages.add(AiMsg(
-          false,
-          t('हो गया। यह कमरा अब सबको नहीं दिखेगा। दोबारा दिखाने के लिए Profile > मेरी लिस्टिंग में "फिर से लिस्ट करें" दबाएँ (एडमिन की मंज़ूरी लगेगी)।',
-              'Done. This room is no longer shown to everyone. To show it again, tap "List again" in Profile > My listings (admin approval is needed).'),
-          local: true));
+      messages.add(AiMsg(false, _doneText(p.action), local: true));
     } else {
       p.state = AiProposalState.error;
-      messages.add(AiMsg(
-          false,
-          t('कमरा छिपा नहीं सका। इंटरनेट जाँचें और फिर कोशिश करें, या Profile > मेरी लिस्टिंग > "किराये पर चढ़ गया" दबाएँ।',
-              'Could not hide the room. Check your internet and try again, or tap "Rent pe Lag Gaya (Hide)" in Profile > My listings.'),
-          isError: true,
-          local: true));
+      messages.add(AiMsg(false, _failText(p.action), isError: true, local: true));
     }
-    _hiding = false;
+    _busy = false;
     notifyListeners();
   }
 
   /// "नहीं" दबाया: कुछ नहीं बदलता
-  void cancelHide(AiProposal p) {
-    if (p.state != AiProposalState.pending || _hiding) return;
+  void cancelAction(AiProposal p) {
+    if (p.state != AiProposalState.pending || _busy) return;
     p.state = AiProposalState.cancelled;
     messages.add(AiMsg(
         false,
         t('ठीक है, कमरा वैसा ही रहेगा।', 'Okay, the room stays as it is.'),
         local: true));
     notifyListeners();
+  }
+
+  static String _doneText(AiAction a) {
+    switch (a) {
+      case AiAction.extend:
+        return t('हो गया। यह कमरा 15 दिन और सक्रिय रहेगा।',
+            'Done. This room stays active for 15 more days.');
+      case AiAction.relist:
+        return t('हो गया। कमरा एडमिन की मंज़ूरी के लिए भेज दिया गया है। मंज़ूरी मिलने तक यह सबको नहीं दिखेगा।',
+            'Done. The room was sent for admin approval. It will not show to everyone until it is approved.');
+      case AiAction.hide:
+        return t('हो गया। यह कमरा अब सबको नहीं दिखेगा। दोबारा दिखाने के लिए Profile > मेरी लिस्टिंग में "फिर से लिस्ट करें" दबाएँ (एडमिन की मंज़ूरी लगेगी)।',
+            'Done. This room is no longer shown to everyone. To show it again, tap "List again" in Profile > My listings (admin approval is needed).');
+    }
+  }
+
+  static String _failText(AiAction a) {
+    switch (a) {
+      case AiAction.extend:
+        return t('कमरे की अवधि नहीं बढ़ सकी। इंटरनेट जाँचें और फिर कोशिश करें, या Profile > मेरी लिस्टिंग > "अभी खाली है (सक्रिय रखें)" दबाएँ।',
+            'Could not extend the room. Check your internet and try again, or tap "Abhi Khali Hai (Keep Active)" in Profile > My listings.');
+      case AiAction.relist:
+        return t('कमरा फिर से लिस्ट नहीं हो सका। इंटरनेट जाँचें और फिर कोशिश करें, या Profile > मेरी लिस्टिंग > "फिर से लिस्ट करें" दबाएँ।',
+            'Could not list the room again. Check your internet and try again, or tap "List again" in Profile > My listings.');
+      case AiAction.hide:
+        return t('कमरा छिपा नहीं सका। इंटरनेट जाँचें और फिर कोशिश करें, या Profile > मेरी लिस्टिंग > "किराये पर चढ़ गया" दबाएँ।',
+            'Could not hide the room. Check your internet and try again, or tap "Rent pe Lag Gaya (Hide)" in Profile > My listings.');
+    }
   }
 
   static String _errorText(int status) {

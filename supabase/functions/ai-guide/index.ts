@@ -3,14 +3,14 @@
 // Dhyan: verify_jwt = true sirf signature dekhta hai, public anon key bhi pass ho jati hai,
 // isliye neeche userIdFrom() khud dekhta hai ki token asli login kiye hue user ka hai.
 // Privacy: Gemini ko sirf user ka sawal, pichhli 6 baatein, screen ka naam aur bhasha jaati hai.
-// Sirf jab user kamra hide/rented karne ki baat kare, tab uske apne dikhte kamron ka title/jagah/kiraya bhi jaata hai.
+// Sirf jab user kamra hide/rented/miyad badhane/dobara list karne ki baat kare, tab uske apne kamron ka title/jagah/kiraya/haalat bhi jaati hai.
 // User ki id, email ya phone kabhi nahi jaata, kamre ki id bhi model ko nahi jaati, aur sawal ka text log me save nahi hota.
-// AI khud kuch hide nahi karta: wo sirf [[HIDE:n]] sujhata hai; app confirm card dikhati hai, "Haan" dabane par hi hota hai.
+// AI khud kuch nahi karta: wo sirf [[HIDE|EXTEND|RELIST:n]] sujhata hai; app confirm card dikhati hai, "Haan" dabane par hi hota hai.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import kb from "./app_knowledge_base.json" with { type: "json" };
 import {
-  buildSystemPrompt, cleanText, confirmText, extractText, finalReply, hideIntent, MAX_MESSAGE, type OwnerRoom,
-  parseHide, pickScreen, sanitizeHistory, toContents,
+  actionAllowed, buildSystemPrompt, cleanText, confirmText, extractText, finalReply, MAX_MESSAGE, type OwnerRoom,
+  parseAction, pickScreen, roomIntent, roomState, sanitizeHistory, toContents,
 } from "./logic.ts";
 
 const cors = {
@@ -51,30 +51,34 @@ async function allow(uid: string, bucket: string, max: number, windowSec: number
   }
 }
 
-// Is user ke wo kamre jo abhi sabko dikhte hain (approved + available). uid token se verify hua hai, body se nahi.
-async function visibleRooms(uid: string): Promise<OwnerRoom[] | "unavailable"> {
+// Is user ke apne kamre (har haalat me, 10 tak). uid token se verify hua hai, body se nahi.
+async function ownerRooms(uid: string): Promise<OwnerRoom[] | "unavailable"> {
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data, error } = await sb
       .from("room_listings")
-      .select("id,title,locality,city,monthly_rent")
+      .select("id,title,locality,city,monthly_rent,status,is_available,expires_at")
       .eq("owner_id", uid)
-      .eq("status", "approved")
-      .eq("is_available", true)
       .order("created_at", { ascending: false })
       .limit(10);
     if (error || !Array.isArray(data)) {
-      console.error("visibleRooms failed", error?.message ?? "no data");
+      console.error("ownerRooms failed", error?.message ?? "no data");
       return "unavailable";
     }
-    return data.map((r: Record<string, unknown>) => ({
-      id: String(r.id),
-      title: String(r.title ?? ""),
-      place: String(r.locality ?? r.city ?? ""),
-      rent: Number(r.monthly_rent) || 0,
-    }));
+    const now = Date.now();
+    return data.map((r: Record<string, unknown>) => {
+      const st = roomState(r.status, r.is_available, r.expires_at, now);
+      return {
+        id: String(r.id),
+        title: String(r.title ?? ""),
+        place: String(r.locality ?? r.city ?? ""),
+        rent: Number(r.monthly_rent) || 0,
+        state: st.state,
+        daysLeft: st.daysLeft,
+      };
+    });
   } catch (e) {
-    console.error("visibleRooms error", String(e).slice(0, 120));
+    console.error("ownerRooms error", String(e).slice(0, 120));
     return "unavailable";
   }
 }
@@ -176,22 +180,29 @@ Deno.serve(async (req) => {
     const lang = b.lang === "en" ? "en" : "hi";
     const screen = pickScreen(kb as { screens?: Record<string, unknown> }, b.screen);
     const history = sanitizeHistory(b.history);
-    // Kamron ki list sirf tab load hoti hai jab hide/rented jaisi baat ho.
-    const owned = hideIntent(message, history) ? await visibleRooms(uid) : undefined;
+    // Kamron ki list sirf tab load hoti hai jab hide/rented/miyad/dobara list jaisi baat ho.
+    const owned = roomIntent(message, history) ? await ownerRooms(uid) : undefined;
     const system = buildSystemPrompt(kb as Record<string, unknown>, screen, lang, owned);
     const contents = toContents(history, message);
 
     const r = await askGemini(system, contents);
     if (!r.ok) return json({ error: r.code }, r.code === "ai_busy" ? 429 : 502);
 
-    // Jawab se [[HIDE:n]] hamesha hatao. Proposal tabhi jab list model ko di gayi thi aur n sahi ho.
+    // Jawab se [[HIDE|EXTEND|RELIST:n]] hamesha hatao. Proposal tabhi jab list model ko di gayi thi, n sahi ho aur kaam us haalat me ho sakta ho.
     const count = Array.isArray(owned) ? owned.length : 0;
-    const { text, index } = parseHide(r.text, count);
-    if (Array.isArray(owned) && index !== null) {
+    const { text, index, action } = parseAction(r.text, count);
+    if (Array.isArray(owned) && index !== null && action !== null) {
       const room = owned[index - 1];
+      if (!actionAllowed(room, action)) {
+        return json({
+          reply: lang === "hi"
+            ? "यह काम इस कमरे पर अभी नहीं हो सकता। Profile > मेरी लिस्टिंग में कमरे की हालत देखें।"
+            : "That cannot be done on this room right now. Please check the room's status in Profile > My listings.",
+        });
+      }
       return json({
-        reply: confirmText(room, lang),
-        proposal: { listing_id: room.id, title: room.title, locality: room.place, rent: room.rent },
+        reply: confirmText(room, action, lang),
+        proposal: { action: action.toLowerCase(), listing_id: room.id, title: room.title, locality: room.place, rent: room.rent },
       });
     }
     const none = lang === "hi" ? "मैं समझ नहीं पाया, कृपया दोबारा बताइए।" : "I did not get that, please tell me again.";
